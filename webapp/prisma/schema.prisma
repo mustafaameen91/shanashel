@@ -67,6 +67,18 @@ enum NotificationType {
   SYSTEM
 }
 
+enum AlertTargetType {
+  BROKER
+  DEVELOPER
+  PROJECT
+}
+
+enum AlertFrequency {
+  DAILY
+  EVERY_THREE_DAYS
+  WEEKLY
+}
+
 enum ProjectStatus {
   READY
   OFF_PLAN
@@ -282,8 +294,52 @@ model User {
   transfersTo      DealTransfer[]     @relation("TransferTo")
   cashCounterparty CashEntry[]        @relation("CashCounterparty")
   metaForms        MetaForm[]
+  favourites       Favourite[]
+  enquiries        Enquiry[]
+  savedAlerts      SavedAlert[]
+
+  acceptedTermsVersion   Int?
+  acceptedPrivacyVersion Int?
 
   @@index([agencyId])
+}
+
+// ── Seeker (marketplace mobile app) ──────────────────────────────────────────
+
+model Favourite {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, listingId])
+  @@index([userId])
+}
+
+model Enquiry {
+  id        String         @id @default(cuid())
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId String
+  channel   EnquiryChannel
+  createdAt DateTime       @default(now())
+
+  @@index([userId])
+}
+
+model SavedAlert {
+  id          String          @id @default(cuid())
+  userId      String
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        AlertTargetType
+  targetId    String
+  targetName  String
+  targetImage String?         @db.Text
+  frequency   AlertFrequency
+  createdAt   DateTime        @default(now())
+
+  @@index([userId])
 }
 
 model AgencyDocument {

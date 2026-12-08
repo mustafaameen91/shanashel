@@ -18,7 +18,9 @@ class AgentUser {
   final String? name;
   final String? agencyId;
 
-  bool get isStaff => role == 'AGENCY_OWNER' || role == 'AGENCY_AGENT';
+  /// Field/CRM staff who use this app (new web roles + legacy names from the old API).
+  static const staffRoles = {'AGENCY_OWNER', 'MANAGER', 'AGENT', 'RENTAL_AGENT', 'AGENCY_AGENT'};
+  bool get isStaff => staffRoles.contains(role);
 
   factory AgentUser.fromJson(Map<String, dynamic> j) => AgentUser(
     id: j['id'] as String,
