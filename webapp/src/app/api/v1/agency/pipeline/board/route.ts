@@ -63,7 +63,7 @@ export const GET = staffRoute(async (req, user) => {
       stars: l.stars,
       agent: l.agent,
       stageEnteredAtMillis: l.stageEnteredAt.getTime(),
-      daysInStage: Math.floor((now - l.stageEnteredAt.getTime()) / 86_400_000),
+      daysInStage: Math.max(0, Math.floor((now - l.stageEnteredAt.getTime()) / 86_400_000)),
       lastActivityAtMillis: last?.getTime() ?? null,
       freshness: freshness(last),
       followUpLate: late.has(l.id),

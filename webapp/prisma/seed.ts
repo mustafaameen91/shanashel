@@ -283,7 +283,7 @@ async function main() {
       data: {
         valueIqd: BigInt(int(15, 55) * 10_000_000),
         stars: open ? int(0, 3) : 0,
-        stageEnteredAt: open ? daysAgo(int(0, 10), int(9, 17)) : created,
+        stageEnteredAt: open ? past(daysAgo(int(0, 10), int(9, 17))) : created,
         lostReason: stage.isLost ? pick(["السعر أعلى من ميزانية العميل", "اشترى من مكتب آخر", "غيّر رأيه وأجّل الشراء", "لم يرد بعد عدة محاولات"]) : null,
         assignedAt: created,
         ...(source === "LISTING" ? { channel: pick(["CALL", "WHATSAPP", "WHATSAPP", "MESSAGE"] as const) } : {}),
@@ -347,7 +347,7 @@ async function main() {
       data: {
         agencyId: nukhba.id, clientId: client.id, stageId: st.id, agentId: rentalAgent.id, track: "RENT", purpose: "RENT",
         listingId: rentListings[i % rentListings.length]?.id ?? null, source: pick(SOURCES),
-        valueIqd: BigInt(int(8, 30) * 100_000), stars: int(0, 3), stageEnteredAt: daysAgo(int(0, 8)), assignedAt: created,
+        valueIqd: BigInt(int(8, 30) * 100_000), stars: int(0, 3), stageEnteredAt: past(daysAgo(int(0, 8))), assignedAt: created,
         createdAt: created, slaDueAt: new Date(created.getTime() + 15 * 60_000), respondedAt: responded,
         responseTimeSeconds: responded ? Math.round((responded.getTime() - created.getTime()) / 1000) : null,
         closedAt: st.isWon || st.isLost ? daysAgo(int(1, 10)) : null,
