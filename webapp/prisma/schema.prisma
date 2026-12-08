@@ -1,0 +1,1011 @@
+// Shnasheel unified app: marketplace (agencies, listings, viewings) + CRM (clients,
+// leads, pipeline) + finance (sales, commission engine, cash box). One tenant = one Agency.
+// Every agency-owned table carries agencyId; server code always filters by the session's agency.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN // platform back office
+  AGENCY_OWNER
+  MANAGER
+  ACCOUNTANT
+  AGENT // sales agent (SALE track)
+  RENTAL_AGENT // RENT track
+  PARTNER // no login: commission recipient only
+  REFERRAL // no login
+  EXTERNAL // no login
+  SEEKER
+}
+
+enum Track {
+  SALE
+  RENT
+}
+
+enum EmploymentType {
+  EMPLOYEE
+  FREELANCER
+}
+
+enum EnquiryChannel {
+  CALL
+  WHATSAPP
+  MESSAGE
+}
+
+enum ReassignReason {
+  SLA_TIMEOUT
+  MANUAL
+  ROUND_ROBIN
+}
+
+enum TransferStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum NotificationType {
+  LEAD_ASSIGNED
+  LEAD_REASSIGNED
+  MANAGER_ALERT
+  ACTIVITY_DUE
+  DEAL_STALE
+  DRAFT_SALE
+  DEAL_TRANSFER_REQUEST
+  DEAL_TRANSFERRED
+  VIEWING_REQUESTED
+  LISTING_REVIEWED
+  SYSTEM
+}
+
+enum ProjectStatus {
+  READY
+  OFF_PLAN
+}
+
+enum MandateType {
+  EXCLUSIVE
+  OPEN
+}
+
+enum AgencyStatus {
+  DRAFT // signed up, application not submitted yet
+  UNDER_REVIEW
+  NEEDS_COMPLETION
+  ACCEPTED
+  REJECTED
+  SUSPENDED
+}
+
+enum Purpose {
+  SALE
+  RENT
+}
+
+enum Currency {
+  IQD
+  USD
+}
+
+enum ListingStatus {
+  DRAFT
+  AVAILABLE
+  RESERVED
+  SOLD
+  RENTED
+  EXPIRED // availability not confirmed for 14 days
+  ARCHIVED
+}
+
+enum ReviewState {
+  PENDING
+  APPROVED
+  NEEDS_EDIT
+  REJECTED
+}
+
+enum LeadSource {
+  LISTING // enquiry from the Shnasheel marketplace
+  WALK_IN
+  PHONE
+  WHATSAPP
+  META_ADS
+  REFERRAL
+  IMPORT
+  EXHIBITION
+  OTHER
+}
+
+enum ViewingStatus {
+  REQUESTED
+  CONFIRMED
+  COMPLETED
+  NO_SHOW
+  CANCELLED
+  RESCHEDULED
+  REJECTED
+}
+
+enum ActivityType {
+  NOTE
+  CALL
+  WHATSAPP
+  MEETING
+  STAGE_CHANGE
+  VIEWING
+  SYSTEM
+  OTHER
+  ASSIGNMENT
+}
+
+enum SaleStatus {
+  DRAFT // created from a won lead; excluded from every finance number
+  CONFIRMED
+}
+
+enum MoneyStatus {
+  PENDING
+  PARTIAL
+  RECEIVED
+}
+
+enum BaseMode {
+  TOTAL
+  REMAINDER
+}
+
+enum SplitRole {
+  AGENT
+  MANAGER
+  TEAM_LEADER
+  PARTNER
+  REFERRAL
+  EXTERNAL
+  OWNER_CASHBACK // cashback to the buyer (free-text name)
+}
+
+enum CashDirection {
+  IN
+  OUT
+}
+
+enum PayMethod {
+  CASH
+  ZAINCASH
+  FIB
+  QI_CARD
+  BANK
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+// ── Platform ────────────────────────────────────────────────────────────────
+
+model Agency {
+  id             String       @id @default(cuid())
+  nameAr         String
+  slug           String       @unique
+  status         AgencyStatus @default(UNDER_REVIEW)
+  phone          String?
+  licenseNumber  String?
+  addressAr      String?      @db.Text
+  descriptionAr  String?      @db.Text
+  reviewNote     String?      @db.Text
+  plan           String       @default("trial") // trial | standard | pro | enterprise (billing is manual)
+  trialEndsAt    DateTime?
+  defaultSlaMin  Int          @default(15)
+  logoUrl        String?      @db.Text
+  hoursAr        String?
+  serviceAreasAr String?      @db.Text
+  websiteUrl     String?
+  saleRefPrefix  String       @default("S")
+  saleSeq        Int          @default(1000) // last issued sale number; incremented inside the confirm transaction
+  appliedAt      DateTime?
+  reviewedAt     DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  documents     AgencyDocument[]
+  notifications Notification[]
+  reassignments LeadReassignment[]
+  transfers     DealTransfer[]
+  tags          Tag[]
+  waTemplates   WhatsappTemplate[]
+  metaForms     MetaForm[]
+  fxRates       FxRate[]
+  attachments   SaleAttachment[]
+  developers    Developer[]
+
+  users          User[]
+  listings       Listing[]
+  clients        Client[]
+  leads          Lead[]
+  stages         LeadStage[]
+  viewings       Viewing[]
+  activities     Activity[]
+  sales          Sale[]
+  splits         CommissionSplit[]
+  splitPayments  SplitPayment[]
+  receipts       CommissionReceipt[]
+  cashCategories CashCategory[]
+  cashEntries    CashEntry[]
+  targets        MonthlyTarget[]
+  projects       Project[]
+}
+
+model User {
+  id             String         @id @default(cuid())
+  phone          String?        @unique // optional for no-login people (partners, referrers)
+  email          String?
+  name           String
+  role           Role           @default(AGENT)
+  employmentType EmploymentType @default(EMPLOYEE)
+  canLogin       Boolean        @default(true) // false for PARTNER/REFERRAL/EXTERNAL
+  isActive       Boolean        @default(true)
+  lastLoginAt    DateTime?
+  createdAt      DateTime       @default(now())
+
+  agencyId String?
+  agency   Agency? @relation(fields: [agencyId], references: [id])
+
+  leads            Lead[]             @relation("LeadAgent")
+  viewings         Viewing[]          @relation("ViewingAgent")
+  activities       Activity[]
+  splits           CommissionSplit[]
+  targets          MonthlyTarget[]
+  verifications    Verification[]
+  notifications    Notification[]
+  pushSubs         PushSubscription[]
+  reassignedTo     LeadReassignment[] @relation("ReassignTo")
+  reassignedFrom   LeadReassignment[] @relation("ReassignFrom")
+  transfersFrom    DealTransfer[]     @relation("TransferFrom")
+  transfersTo      DealTransfer[]     @relation("TransferTo")
+  cashCounterparty CashEntry[]        @relation("CashCounterparty")
+  metaForms        MetaForm[]
+
+  @@index([agencyId])
+}
+
+model AgencyDocument {
+  id         String   @id @default(cuid())
+  agencyId   String
+  agency     Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  type       String // license | id | authorization | other
+  url        String   @db.Text
+  uploadedAt DateTime @default(now())
+
+  @@index([agencyId])
+}
+
+model Notification {
+  id         String           @id @default(cuid())
+  agencyId   String?
+  agency     Agency?          @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       NotificationType
+  title      String
+  body       String?          @db.Text
+  link       String? // in-app path
+  entityType String? // lead | sale | transfer | viewing | listing
+  entityId   String?
+  isRead     Boolean          @default(false)
+  createdAt  DateTime         @default(now())
+
+  @@index([userId, isRead, createdAt])
+  @@index([entityType, entityId])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique(length: 255) @db.VarChar(768)
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model HomeBanner {
+  id         String   @id @default(cuid())
+  titleAr    String
+  subtitleAr String?
+  imageUrl   String   @db.Text
+  linkType   String   @default("none") // none | listing | url
+  linkValue  String?  @db.Text
+  sortOrder  Int      @default(0)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model LegalDoc {
+  slug      String   @id // privacy | terms | about
+  titleAr   String
+  bodyAr    String   @db.Text
+  version   Int      @default(1)
+  updatedAt DateTime @updatedAt
+}
+
+model Feature {
+  id        String    @id @default(cuid())
+  slug      String    @unique
+  labelAr   String
+  labelEn   String?
+  icon      String?
+  sortOrder Int       @default(0)
+  isActive  Boolean   @default(true)
+  listings  Listing[]
+}
+
+model OtpChallenge {
+  id         String    @id @default(cuid())
+  phone      String
+  codeHash   String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  attempts   Int       @default(0)
+  createdAt  DateTime  @default(now())
+
+  @@index([phone])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorName  String
+  action     String // agency.approve, listing.reject, ...
+  targetType String?
+  targetId   String?
+  summary    String   @db.Text
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model SupportTicket {
+  id         String       @id @default(cuid())
+  kind       String // report_listing | complaint | support
+  subject    String
+  body       String       @db.Text
+  fromName   String
+  fromPhone  String
+  status     TicketStatus @default(OPEN)
+  targetType String? // listing | agency
+  targetId   String?
+  adminNote  String?      @db.Text
+  createdAt  DateTime     @default(now())
+
+  @@index([status])
+}
+
+model PropertyType {
+  id        String  @id @default(cuid())
+  slug      String  @unique
+  labelAr   String
+  labelEn   String?
+  icon      String?
+  sortOrder Int     @default(0)
+  isActive  Boolean @default(true)
+}
+
+model District {
+  id        String  @id @default(cuid())
+  slug      String  @unique
+  nameAr    String
+  nameEn    String?
+  cityAr    String  @default("بغداد")
+  sortOrder Int     @default(0)
+  isActive  Boolean @default(true)
+}
+
+// ── Marketplace ─────────────────────────────────────────────────────────────
+
+model Listing {
+  id                      String        @id @default(cuid())
+  agencyId                String
+  agency                  Agency        @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  referenceCode           String        @unique
+  titleAr                 String
+  descriptionAr           String        @db.Text
+  propertyTypeAr          String
+  purpose                 Purpose
+  priceAmount             BigInt
+  previousPrice           BigInt?
+  priceChangedAt          DateTime?
+  priceCurrency           Currency      @default(IQD)
+  bedrooms                Int           @default(0)
+  bathrooms               Int           @default(0)
+  areaSize                Int
+  districtAr              String
+  cityAr                  String        @default("بغداد")
+  imageUrl                String?       @db.Text // cover (first image)
+  photoCount              Int           @default(0)
+  isVerified              Boolean       @default(false)
+  isFeatured              Boolean       @default(false)
+  availabilityConfirmedAt DateTime?
+  mandateType             MandateType?
+  commissionPct           Decimal?      @db.Decimal(6, 2)
+  titleDeedNo             String?
+  address                 String?       @db.Text
+  status                  ListingStatus @default(AVAILABLE)
+  reviewState             ReviewState   @default(PENDING)
+  reviewNote              String?       @db.Text
+  viewsCount              Int           @default(0)
+  ownerName               String? // private: never shown publicly
+  ownerPhone              String?
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
+
+  leads         Lead[]
+  viewings      Viewing[]
+  verifications Verification[]
+  images        ListingImage[]
+  features      Feature[]
+
+  @@index([agencyId, status])
+  @@index([reviewState])
+}
+
+model Verification {
+  id         String              @id @default(cuid())
+  listingId  String
+  listing    Listing             @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  agentId    String
+  agent      User                @relation(fields: [agentId], references: [id])
+  lat        Float
+  lng        Float
+  photoCount Int                 @default(0)
+  status     VerificationStatus  @default(PENDING)
+  capturedAt DateTime
+  createdAt  DateTime            @default(now())
+  photos     VerificationPhoto[]
+
+  @@index([status])
+}
+
+model ListingImage {
+  id        String  @id @default(cuid())
+  listingId String
+  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  url       String  @db.Text // always a processed WebP, never the original upload
+  sort      Int     @default(0)
+
+  @@index([listingId])
+}
+
+model VerificationPhoto {
+  id             String       @id @default(cuid())
+  verificationId String
+  verification   Verification @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+  url            String       @db.Text
+
+  @@index([verificationId])
+}
+
+// ── CRM ─────────────────────────────────────────────────────────────────────
+
+model Client {
+  id           String   @id @default(cuid())
+  agencyId     String
+  agency       Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  name         String
+  phone        String
+  altPhone     String?
+  email        String?
+  address      String?  @db.Text
+  nationalIdNo String?
+  tags         Tag[]
+  notes        String?  @db.Text
+  createdById  String?
+  createdAt    DateTime @default(now())
+
+  leads      Lead[]
+  viewings   Viewing[]
+  sales      Sale[]
+  activities Activity[]
+
+  @@unique([agencyId, phone])
+  @@index([agencyId])
+}
+
+model Tag {
+  id       String   @id @default(cuid())
+  agencyId String
+  agency   Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  name     String
+  color    String   @default("slate") // palette key
+  clients  Client[]
+
+  @@unique([agencyId, name])
+}
+
+model WhatsappTemplate {
+  id        String   @id @default(cuid())
+  agencyId  String
+  agency    Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  name      String
+  body      String   @db.Text // supports {name} {phone}
+  sort      Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([agencyId])
+}
+
+model LeadStage {
+  id        String  @id @default(cuid())
+  agencyId  String
+  agency    Agency  @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  track     Track   @default(SALE)
+  name      String
+  sort      Int     @default(0)
+  color     String  @default("slate") // palette key, not a hex
+  isDefault Boolean @default(false) // entry stage
+  isWon     Boolean @default(false) // won => draft sale for the accountant
+  isLost    Boolean @default(false)
+
+  leads Lead[]
+
+  @@index([agencyId, track, sort])
+}
+
+model Lead {
+  id                  String          @id @default(cuid())
+  agencyId            String
+  agency              Agency          @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  clientId            String
+  client              Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  listingId           String?
+  listing             Listing?        @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  projectId           String?
+  project             Project?        @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  stageId             String
+  stage               LeadStage       @relation(fields: [stageId], references: [id])
+  agentId             String?
+  agent               User?           @relation("LeadAgent", fields: [agentId], references: [id], onDelete: SetNull)
+  track               Track           @default(SALE)
+  source              LeadSource      @default(LISTING)
+  channel             EnquiryChannel? // marketplace enquiry channel
+  purpose             Purpose         @default(SALE)
+  interest            String?         @db.Text
+  budgetIqd           BigInt?
+  valueIqd            BigInt? // deal value (or monthly rent on RENT)
+  stars               Int             @default(0) // priority 0..3
+  expectedClose       DateTime?       @db.Date
+  stageEnteredAt      DateTime        @default(now())
+  staleNotifiedAt     DateTime?
+  lastActionAt        DateTime?
+  lostReason          String?
+  slaMinutes          Int? // per-lead override; 0 = no timer; null = agency default
+  assignedAt          DateTime?
+  reassignmentCount   Int             @default(0)
+  createdById         String?
+  metaLeadId          String?         @unique
+  metaFormId          String?
+  slaDueAt            DateTime? // must respond before this
+  respondedAt         DateTime?
+  responseTimeSeconds Int? // computed once, immutable
+  nextActionAt        DateTime?
+  nextActionNote      String?
+  closedAt            DateTime?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  activities    Activity[]
+  sale          Sale?
+  reassignments LeadReassignment[]
+  transfers     DealTransfer[]
+
+  @@index([agencyId, stageId])
+  @@index([agencyId, track])
+  @@index([agentId])
+  @@index([slaDueAt])
+}
+
+model LeadReassignment {
+  id         String         @id @default(cuid())
+  agencyId   String
+  agency     Agency         @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  leadId     String
+  lead       Lead           @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  fromUserId String?
+  fromUser   User?          @relation("ReassignFrom", fields: [fromUserId], references: [id], onDelete: SetNull)
+  toUserId   String?
+  toUser     User?          @relation("ReassignTo", fields: [toUserId], references: [id], onDelete: SetNull)
+  reason     ReassignReason
+  createdAt  DateTime       @default(now())
+
+  @@index([leadId])
+  @@index([agencyId, createdAt])
+}
+
+model DealTransfer {
+  id            String         @id @default(cuid())
+  agencyId      String
+  agency        Agency         @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  leadId        String
+  lead          Lead           @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  fromUserId    String
+  fromUser      User           @relation("TransferFrom", fields: [fromUserId], references: [id])
+  toUserId      String
+  toUser        User           @relation("TransferTo", fields: [toUserId], references: [id])
+  requestedById String
+  decidedById   String?
+  status        TransferStatus @default(PENDING)
+  note          String?        @db.Text
+  decisionNote  String?        @db.Text
+  createdAt     DateTime       @default(now())
+  decidedAt     DateTime?
+
+  @@index([agencyId, status])
+  @@index([leadId])
+}
+
+model MetaForm {
+  id           String   @id // Meta form id
+  agencyId     String
+  agency       Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  name         String?
+  assignedToId String?
+  assignedTo   User?    @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+  projectId    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([agencyId])
+}
+
+model Activity {
+  id            String       @id @default(cuid())
+  agencyId      String
+  agency        Agency       @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  leadId        String?
+  lead          Lead?        @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  clientId      String?
+  client        Client?      @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  authorId      String?
+  author        User?        @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  type          ActivityType
+  body          String       @db.Text
+  dueAt         DateTime? // scheduled follow-up
+  isDone        Boolean      @default(false)
+  doneAt        DateTime?
+  remindedAhead Boolean      @default(false) // 1h-before reminder sent
+  reminded      Boolean      @default(false) // due-time reminder sent
+  createdAt     DateTime     @default(now())
+
+  @@index([leadId])
+  @@index([clientId])
+  @@index([agencyId, dueAt, isDone])
+}
+
+model Viewing {
+  id          String        @id @default(cuid())
+  agencyId    String
+  agency      Agency        @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  listingId   String
+  listing     Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  clientId    String
+  client      Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  agentId     String?
+  agent       User?         @relation("ViewingAgent", fields: [agentId], references: [id], onDelete: SetNull)
+  scheduledAt DateTime
+  status      ViewingStatus @default(REQUESTED)
+  note        String?       @db.Text
+  agencyNote  String?       @db.Text // reschedule / reject reason shown to the buyer
+  outcome     String?       @db.Text
+  createdAt   DateTime      @default(now())
+
+  @@index([agencyId, scheduledAt])
+}
+
+// ── Catalogue (developers / projects / units) ───────────────────────────────
+
+model Developer {
+  id        String    @id @default(cuid())
+  agencyId  String? // the agency that added it; developers are per-agency
+  agency    Agency?   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  name      String
+  phone     String?
+  taglineAr String?
+  logoUrl   String?   @db.Text
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  projects  Project[]
+
+  @@index([agencyId])
+}
+
+model Project {
+  id                   String        @id @default(cuid())
+  agencyId             String // the agency that markets this project
+  agency               Agency        @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  developerId          String
+  developer            Developer     @relation(fields: [developerId], references: [id])
+  nameAr               String
+  districtAr           String
+  defaultCommissionPct Decimal       @default(2) @db.Decimal(6, 2)
+  status               ProjectStatus @default(READY)
+  imageUrl             String?       @db.Text
+  isMetaDefault        Boolean       @default(false)
+  isActive             Boolean       @default(true)
+  createdAt            DateTime      @default(now())
+
+  units        Unit[]
+  leads        Lead[]
+  sales        Sale[]
+  buildings    Building[]
+  paymentPlans PaymentPlan[]
+  cashEntries  CashEntry[]
+
+  @@index([agencyId])
+}
+
+model Building {
+  id        String  @id @default(cuid())
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  nameAr    String
+  floors    Int?
+  sortOrder Int     @default(0)
+  units     Unit[]
+
+  @@index([projectId])
+}
+
+model PaymentPlan {
+  id             String  @id @default(cuid())
+  projectId      String
+  project        Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  nameAr         String
+  downPaymentPct Int     @default(0)
+  months         Int
+  noteAr         String? @db.Text
+  units          Unit[]
+
+  @@index([projectId])
+}
+
+model Unit {
+  id             String       @id @default(cuid())
+  projectId      String
+  project        Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  buildingId     String?
+  building       Building?    @relation(fields: [buildingId], references: [id], onDelete: SetNull)
+  paymentPlanId  String?
+  paymentPlan    PaymentPlan? @relation(fields: [paymentPlanId], references: [id], onDelete: SetNull)
+  code           String
+  floor          Int          @default(0)
+  propertyTypeAr String?
+  areaSize       Int
+  bedrooms       Int          @default(0)
+  bathrooms      Int          @default(0)
+  priceIqd       BigInt
+  priceCurrency  Currency     @default(IQD)
+  status         String       @default("AVAILABLE") // AVAILABLE | RESERVED | SOLD (SOLD is set from a confirmed sale)
+  sortOrder      Int          @default(0)
+  sales          Sale[]
+
+  @@index([projectId])
+}
+
+model FxRate {
+  id        String   @id @default(cuid())
+  agencyId  String
+  agency    Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  rateDate  DateTime @db.Date
+  iqdPerUsd Decimal  @db.Decimal(10, 2)
+
+  @@unique([agencyId, rateDate])
+}
+
+// ── Finance (commission engine ported from LoamFinance) ─────────────────────
+
+model Sale {
+  id                 String     @id @default(cuid())
+  agencyId           String
+  agency             Agency     @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  refNo              String?
+  status             SaleStatus @default(CONFIRMED)
+  leadId             String?    @unique
+  lead               Lead?      @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  projectId          String?
+  project            Project?   @relation(fields: [projectId], references: [id])
+  unitId             String?
+  unit               Unit?      @relation(fields: [unitId], references: [id])
+  customerId         String
+  customer           Client     @relation(fields: [customerId], references: [id])
+  saleDate           DateTime?  @db.Date
+  bookingPaymentDate DateTime?  @db.Date
+  contractDate       DateTime?  @db.Date
+  createdById        String?
+  lockedById         String?
+
+  totalPriceIqd    Decimal     @default(0) @db.Decimal(20, 2)
+  fxRateIqdPerUsd  Decimal     @default(1310) @db.Decimal(10, 2)
+  commissionPct    Decimal     @default(0) @db.Decimal(6, 2)
+  commissionIqd    Decimal     @default(0) @db.Decimal(20, 2)
+  adminFeePct      Decimal     @default(0) @db.Decimal(6, 2)
+  adminFeeIqd      Decimal     @default(0) @db.Decimal(20, 2)
+  // Developer top-up: % of total price; joins the pool only when topupAffectsPool,
+  // otherwise it goes straight to its recipient. Received top-up (in the pool) is cash IN.
+  topupPct         Decimal     @default(0) @db.Decimal(6, 2)
+  topupIqd         Decimal     @default(0) @db.Decimal(20, 2)
+  topupAffectsPool Boolean     @default(false)
+  topupName        String?
+  topupStatus      MoneyStatus @default(PENDING)
+  topupReceivedOn  DateTime?   @db.Date
+  topupReceivedIqd Decimal?    @db.Decimal(20, 2)
+  topupMethod      PayMethod?
+  // Kickback: % of commission handed to an outside party; always reduces the pool. Paid = cash OUT.
+  kickbackPct      Decimal     @default(0) @db.Decimal(6, 2)
+  kickbackIqd      Decimal     @default(0) @db.Decimal(20, 2)
+  kickbackName     String?
+  kickbackStatus   MoneyStatus @default(PENDING)
+  kickbackPaidOn   DateTime?   @db.Date
+  kickbackPaidIqd  Decimal?    @db.Decimal(20, 2)
+  kickbackMethod   PayMethod?
+  netCommissionIqd Decimal     @default(0) @db.Decimal(20, 2)
+  companyShareIqd  Decimal     @default(0) @db.Decimal(20, 2)
+
+  devCommissionStatus MoneyStatus @default(PENDING) // derived from receipts
+  notes               String?     @db.Text
+  lockedAt            DateTime?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  splits      CommissionSplit[]
+  receipts    CommissionReceipt[]
+  attachments SaleAttachment[]
+
+  @@unique([agencyId, refNo])
+  @@index([agencyId, status, saleDate])
+}
+
+model CommissionSplit {
+  id            String    @id @default(cuid())
+  agencyId      String
+  agency        Agency    @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  saleId        String
+  sale          Sale      @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  userId        String?
+  user          User?     @relation(fields: [userId], references: [id])
+  recipientName String? // for people without an account (partners, referrers)
+  role          SplitRole
+  baseMode      BaseMode  @default(REMAINDER)
+  position      Int
+  percentage    Decimal   @db.Decimal(6, 2)
+  baseIqd       Decimal   @db.Decimal(20, 2)
+  amountIqd     Decimal   @db.Decimal(20, 2)
+  paidAt        DateTime? // set when payments cover the amount
+  receiptFile   String?   @db.Text
+  receiptMime   String?
+
+  payments SplitPayment[]
+
+  @@index([saleId])
+  @@index([agencyId, userId])
+}
+
+model SplitPayment {
+  id        String          @id @default(cuid())
+  agencyId  String
+  agency    Agency          @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  splitId   String
+  split     CommissionSplit @relation(fields: [splitId], references: [id], onDelete: Cascade)
+  seq       Int             @default(1)
+  paidById  String?
+  amountIqd Decimal         @db.Decimal(20, 2)
+  paidOn    DateTime        @db.Date
+  method    PayMethod       @default(CASH)
+  notes     String?
+  createdAt DateTime        @default(now())
+
+  @@index([agencyId, paidOn])
+}
+
+model CommissionReceipt {
+  id           String    @id @default(cuid())
+  agencyId     String
+  agency       Agency    @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  saleId       String
+  sale         Sale      @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  seq          Int       @default(1)
+  receivedById String?
+  amountIqd    Decimal   @db.Decimal(20, 2)
+  receivedOn   DateTime  @db.Date
+  method       PayMethod @default(BANK)
+  notes        String?
+  createdAt    DateTime  @default(now())
+
+  @@index([agencyId, receivedOn])
+}
+
+model SaleAttachment {
+  id           String   @id @default(cuid())
+  agencyId     String
+  agency       Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  saleId       String
+  sale         Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  slot         Int // 1..6: contract, ID, receipts...
+  url          String   @db.Text
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  uploadedAt   DateTime @default(now())
+
+  @@unique([saleId, slot])
+}
+
+model CashCategory {
+  id        String        @id @default(cuid())
+  agencyId  String
+  agency    Agency        @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  direction CashDirection
+  name      String
+  isActive  Boolean       @default(true)
+  entries   CashEntry[]
+
+  @@unique([agencyId, direction, name])
+}
+
+model CashEntry {
+  id                 String        @id @default(cuid())
+  agencyId           String
+  agency             Agency        @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  direction          CashDirection
+  categoryId         String
+  category           CashCategory  @relation(fields: [categoryId], references: [id])
+  entryDate          DateTime      @db.Date
+  enteredCurrency    Currency      @default(IQD)
+  amountIqd          Decimal       @db.Decimal(20, 2)
+  amountUsd          Decimal       @default(0) @db.Decimal(15, 2)
+  fxRateIqdPerUsd    Decimal       @default(1310) @db.Decimal(10, 2)
+  counterpartyUserId String?
+  counterpartyUser   User?         @relation("CashCounterparty", fields: [counterpartyUserId], references: [id], onDelete: SetNull)
+  counterpartyName   String?
+  projectId          String?
+  project            Project?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  method             PayMethod     @default(CASH)
+  description        String?       @db.Text
+  receiptFile        String?       @db.Text
+  receiptMime        String?
+  createdById        String?
+  createdAt          DateTime      @default(now())
+
+  @@index([agencyId, entryDate])
+}
+
+model MonthlyTarget {
+  id          String @id @default(cuid())
+  agencyId    String
+  agency      Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  period      String @db.Char(7) // YYYY-MM
+  targetCount Int
+
+  @@unique([userId, period])
+}

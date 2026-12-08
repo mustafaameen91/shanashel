@@ -1,0 +1,47 @@
+/*
+ * GENERATED FILE — DO NOT EDIT BY HAND.
+ * Source of truth: design-tokens/tokens.json
+ * Regenerate: cd design-tokens && npm run build
+ */
+
+@theme {
+  --color-ink: #0F1F1C;
+  --color-petrol: #0F766E;
+  --color-petrolDeep: #115E59;
+  --color-brass: #B98A2E;
+  --color-paper: #F3F7F6;
+  --color-surface: #FFFFFF;
+  --color-line: #E3EAE8;
+  --color-slate: #5B6B68;
+  --color-flag: #DC2626;
+  --color-gain: #16A34A;
+  --color-emerald: #10B981;
+  --color-amber: #D97706;
+  --radius-s: 6px;
+  --radius-m: 12px;
+  --radius-l: 20px;
+  --radius-full: 9999px;
+  --radius-xl: 24px;
+  --font-display: "Readex Pro", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", system-ui, sans-serif;
+  --text-displayL: 32px;
+  --text-displayL--line-height: 40px;
+  --text-displayS: 24px;
+  --text-displayS--line-height: 32px;
+  --text-title: 20px;
+  --text-title--line-height: 28px;
+  --text-bodyL: 17px;
+  --text-bodyL--line-height: 26px;
+  --text-body: 15px;
+  --text-body--line-height: 24px;
+  --text-caption: 13px;
+  --text-caption--line-height: 20px;
+  --text-micro: 11px;
+  --text-micro--line-height: 16px;
+  --shadow-card: 0px 1px 2px rgba(17,32,30,0.04);
+  --shadow-float: 0px 8px 24px rgba(17,32,30,0.12);
+  --duration-sheet: 200ms;
+  --duration-skeleton: 150ms;
+  --duration-seal: 400ms;
+}

@@ -1,0 +1,24 @@
+# deps / builds
+node_modules/
+.next/
+out/
+dist/
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+**/ios/Pods/
+**/ios/Flutter/ephemeral/
+**/android/.gradle/
+*.iml
+.idea/
+.DS_Store
+
+# secrets & runtime data
+.env
+.env.*
+!.env.example
+webapp/storage/
+*.log
+*.tsbuildinfo
+next-env.d.ts

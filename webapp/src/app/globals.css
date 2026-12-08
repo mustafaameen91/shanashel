@@ -1,0 +1,46 @@
+@import "tailwindcss";
+@import "./tokens.g.css";
+
+/* Browser surfaces carry the brand too. */
+@layer base {
+  html { color-scheme: light; }
+  body {
+    @apply bg-paper text-ink font-body text-body antialiased;
+    font-feature-settings: "tnum" 0;
+  }
+  ::selection { background: color-mix(in oklab, var(--color-petrol) 22%, transparent); color: var(--color-ink); }
+  :focus-visible { outline: 2px solid var(--color-petrol); outline-offset: 2px; border-radius: 4px; }
+  input, textarea, select { caret-color: var(--color-petrol); }
+  h1, h2, h3 { @apply font-display text-balance; letter-spacing: -0.01em; }
+  * { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+  a { text-underline-offset: 3px; }
+  tbody tr { transition: background-color 150ms; }
+  tbody tr:hover { background: color-mix(in oklab, var(--color-paper) 70%, transparent); }
+  tbody tr:last-child > td { border-bottom-width: 0; }
+}
+
+/* Numbers, prices, phones, refs: always LTR + tabular, even inside Arabic. */
+@utility num {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+.skeleton {
+  background: linear-gradient(90deg, var(--color-line) 25%, color-mix(in oklab, var(--color-line) 40%, white) 50%, var(--color-line) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+  border-radius: var(--radius-s);
+}
+
+/* Stat tiles: gradient colour cycles by position (teal, deep teal, amber, emerald-ink). */
+.stat { background: linear-gradient(135deg, var(--color-petrol), var(--color-emerald)); }
+.stat:nth-child(4n + 2) { background: linear-gradient(135deg, var(--color-petrolDeep), color-mix(in oklab, var(--color-petrol) 70%, #2563eb)); }
+.stat:nth-child(4n + 3) { background: linear-gradient(135deg, var(--color-amber), color-mix(in oklab, var(--color-amber) 55%, #f43f5e)); }
+.stat:nth-child(4n + 4) { background: linear-gradient(135deg, var(--color-ink), var(--color-petrolDeep)); }

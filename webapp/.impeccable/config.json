@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/app/app/analytics/page.tsx"
+        ],
+        "createdAt": "2026-12-08T03:56:11.576Z",
+        "reason": "Claude triage: L384 is the won-segment of a stacked data bar; border-e-2 border-surface is a 2px gap separating segments, not a side accent on a box"
+      }
+    ]
+  }
+}
