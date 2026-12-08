@@ -40,6 +40,13 @@ In development the code is shown on screen (no SMS provider yet). The login page
 | Accountant | 0770 000 0004 |
 | Sales agent | 0770 000 0002 |
 
+## Production (Hostinger VPS)
+
+- URL: https://shanashel.codility.tech (nginx site `/etc/nginx/sites-available/shanashel.codility.tech` → 127.0.0.1:3220)
+- App: `/var/www/shnasheel/webapp`, pm2 process `shnasheel`, MySQL database `shnasheel_app` (user `shnasheel`, password only in the server's `.env`)
+- Update: `ssh root@<vps> 'bash /var/www/shnasheel/webapp/scripts/deploy.sh'` (add `--reseed` to reset the demo data)
+- `.env` on the server sets `DEMO_MODE=1` so login codes show on screen: anyone who knows a demo number can sign in. Turn it off once SMS is wired.
+
 ## Optional configuration (`.env`)
 
 | Variable | What it turns on |
