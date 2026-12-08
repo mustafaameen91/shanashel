@@ -6,7 +6,6 @@ import '../../../core/contact.dart';
 import '../../../core/format/fmt.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../shared/widgets/empty_state.dart';
-import '../../../shared/widgets/glass.dart';
 import '../../../shared/widgets/listing_card.dart';
 import '../../../theme/app_icons.dart';
 import '../../../theme/app_text.dart';
@@ -23,6 +22,8 @@ import '../data/developers_repository.dart';
 import '../domain/developer.dart';
 import 'project_detail_screen.dart';
 import 'widgets/project_card.dart';
+import '../../../shared/widgets/sub_page_header.dart';
+import '../../../shared/widgets/skeleton.dart';
 
 /// Developer profile: cover, identity, then the developer's projects, then the
 /// individual properties on offer.
@@ -49,9 +50,8 @@ class DeveloperDetailScreen extends ConsumerWidget {
         children: [
           detailAsync.when(
             data: (detail) => _content(context, ref, detail),
-            loading: () => const Center(
-              child: CircularProgressIndicator(color: Tokens.petrol),
-            ),
+            loading: () =>
+                const SafeArea(child: PageSkeleton(hero: true, rows: 2)),
             error: (_, _) => EmptyState(
               icon: AppIcons.error,
               title: l.loadErrorTitle,
@@ -61,22 +61,18 @@ class DeveloperDetailScreen extends ConsumerWidget {
                   ref.invalidate(developerDetailProvider(developerId)),
             ),
           ),
-          // Persistent floating back button.
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(Tokens.sLg),
-              child: Align(
-                alignment: AlignmentDirectional.topStart,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => Navigator.of(context).maybePop(),
-                  child: const GlassSurface(
-                    circle: true,
-                    padding: EdgeInsets.all(Tokens.sSm + 2),
-                    child: Icon(AppIcons.back, size: 20, color: Tokens.ink),
-                  ),
-                ),
-              ),
+          // Floats over the cover; the name fades in once content scrolls
+          // under it.
+          PositionedDirectional(
+            top: 0,
+            start: 0,
+            end: 0,
+            child: SubPageHeader(
+              title:
+                  detailAsync.asData?.value.developer.name ??
+                  developer?.name ??
+                  '',
+              revealTitleOnScroll: true,
             ),
           ),
         ],

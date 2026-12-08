@@ -15,6 +15,8 @@ import '../../../theme/app_text.dart';
 import '../../../theme/tokens.g.dart';
 import '../controller/viewings_controller.dart';
 import '../domain/viewing.dart';
+import '../../../shared/widgets/sub_page_header.dart';
+import '../../../shared/widgets/skeleton.dart';
 
 class MyViewingsScreen extends ConsumerWidget {
   const MyViewingsScreen({super.key});
@@ -27,10 +29,7 @@ class MyViewingsScreen extends ConsumerWidget {
     final signedIn = ref.watch(authControllerProvider).asData?.value != null;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        title: Text(l.myViewings),
-      ),
+      appBar: SubPageHeader(title: l.myViewings),
       body: !signedIn
           ? EmptyState(
               icon: AppIcons.calendar,
@@ -42,9 +41,7 @@ class MyViewingsScreen extends ConsumerWidget {
               color: Tokens.petrol,
               onRefresh: () => ref.read(viewingsProvider.notifier).refresh(),
               child: async.when(
-                loading: () => const Center(
-                  child: CircularProgressIndicator(color: Tokens.petrol),
-                ),
+                loading: () => const PageSkeleton(),
                 error: (_, _) => _Error(
                   l.viewingLoadError,
                   () => ref.read(viewingsProvider.notifier).refresh(),

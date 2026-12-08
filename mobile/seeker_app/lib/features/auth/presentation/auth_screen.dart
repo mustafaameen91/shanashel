@@ -5,12 +5,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../shared/widgets/brand_mark.dart';
-import '../../../shared/widgets/glass.dart';
 import '../../../theme/app_icons.dart';
 import '../../../theme/app_text.dart';
 import '../../../theme/tokens.g.dart';
 import '../controller/auth_controller.dart';
 import 'otp_screen.dart';
+import '../../../shared/widgets/sub_page_header.dart';
 
 /// Login / registration — phone-first (the norm in Iraq). Requests an OTP, then
 /// hands off to [OtpScreen] to verify and sign in.
@@ -74,7 +74,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         bottom: false,
         child: Column(
           children: [
-            _TopBar(title: _register ? l.authRegister : l.authLogin),
+            SubPageHeader(title: _register ? l.authRegister : l.authLogin),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(
@@ -304,41 +304,3 @@ InputDecoration _decoration(String hint) => InputDecoration(
     borderSide: const BorderSide(color: Tokens.petrol, width: 1.5),
   ),
 );
-
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.title});
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Tokens.sLg,
-        Tokens.sSm,
-        Tokens.sLg,
-        Tokens.sSm,
-      ),
-      child: Row(
-        children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => Navigator.of(context).maybePop(),
-            child: const GlassSurface(
-              circle: true,
-              padding: EdgeInsets.all(Tokens.sMd),
-              child: Icon(AppIcons.back, size: 22, color: Tokens.ink),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: AppText.title,
-            ),
-          ),
-          const SizedBox(width: 46),
-        ],
-      ),
-    );
-  }
-}

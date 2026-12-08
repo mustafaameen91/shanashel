@@ -9,6 +9,7 @@ import '../../core/format.dart';
 import '../../shared/widgets/segment_tabs.dart';
 import '../../shared/widgets/sheets.dart';
 import '../../shared/widgets/states.dart';
+import '../../shared/widgets/sub_page_header.dart';
 import '../../shared/widgets/ui.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/app_text.dart';
@@ -67,7 +68,7 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
     final async = ref.watch(transfersProvider(_tab));
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: const Text('طلبات تحويل الصفقات')),
+      appBar: const SubPageHeader(title: 'طلبات تحويل الصفقات'),
       body: Column(
         children: [
           Padding(

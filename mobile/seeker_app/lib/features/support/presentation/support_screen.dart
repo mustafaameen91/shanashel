@@ -7,6 +7,8 @@ import '../../../theme/app_text.dart';
 import '../../../theme/tokens.g.dart';
 import '../controller/tickets_controller.dart';
 import '../domain/ticket.dart';
+import '../../../shared/widgets/sub_page_header.dart';
+import '../../../shared/widgets/skeleton.dart';
 
 class SupportScreen extends ConsumerWidget {
   const SupportScreen({super.key});
@@ -17,11 +19,8 @@ class SupportScreen extends ConsumerWidget {
     final l = context.l10n;
     final async = ref.watch(ticketsProvider);
     return Scaffold(
-      backgroundColor: Tokens.paper,
-      appBar: AppBar(
-        backgroundColor: Tokens.paper,
-        title: Text(l.supportTitle),
-      ),
+      backgroundColor: Colors.transparent,
+      appBar: SubPageHeader(title: l.supportTitle),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: Tokens.petrol,
         onPressed: () => _compose(context, ref),
@@ -32,9 +31,7 @@ class SupportScreen extends ConsumerWidget {
         color: Tokens.petrol,
         onRefresh: () => ref.read(ticketsProvider.notifier).refresh(),
         child: async.when(
-          loading: () => const Center(
-            child: CircularProgressIndicator(color: Tokens.petrol),
-          ),
+          loading: () => const PageSkeleton(),
           error: (_, _) => Center(
             child: FilledButton(
               onPressed: () => ref.read(ticketsProvider.notifier).refresh(),

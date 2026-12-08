@@ -12,6 +12,8 @@ import '../../../theme/app_text.dart';
 import '../../../theme/tokens.g.dart';
 import '../data/inventory_provider.dart';
 import '../domain/inventory.dart';
+import '../../../shared/widgets/sub_page_header.dart';
+import '../../../shared/widgets/skeleton.dart';
 
 /// Project inventory browser (Task 17): payment plans + buildings → units.
 class ProjectDetailScreen extends ConsumerWidget {
@@ -25,14 +27,10 @@ class ProjectDetailScreen extends ConsumerWidget {
     final l = context.l10n;
     final async = ref.watch(projectInventoryProvider(projectId));
     return Scaffold(
-      backgroundColor: Tokens.paper,
-      appBar: AppBar(
-        backgroundColor: Tokens.paper,
-        title: Text(async.asData?.value.nameAr ?? ''),
-      ),
+      backgroundColor: Colors.transparent,
+      appBar: SubPageHeader(title: async.asData?.value.nameAr ?? ''),
       body: async.when(
-        loading: () =>
-            const Center(child: CircularProgressIndicator(color: Tokens.petrol)),
+        loading: () => const PageSkeleton(hero: true, rows: 3),
         error: (_, _) => EmptyState(
           icon: AppIcons.error,
           title: l.loadErrorTitle,
@@ -79,7 +77,10 @@ class _Body extends ConsumerWidget {
                 children: [
                   const Icon(AppIcons.location, size: 16, color: Tokens.slate),
                   const SizedBox(width: Tokens.sXs),
-                  Text(project.districtAr, style: AppText.body.copyWith(color: Tokens.slate)),
+                  Text(
+                    project.districtAr,
+                    style: AppText.body.copyWith(color: Tokens.slate),
+                  ),
                 ],
               ),
               const SizedBox(height: Tokens.sXs),
@@ -133,7 +134,12 @@ class _SectionTitle extends StatelessWidget {
   final String title;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(Tokens.sLg, Tokens.sLg, Tokens.sLg, Tokens.sMd),
+    padding: const EdgeInsets.fromLTRB(
+      Tokens.sLg,
+      Tokens.sLg,
+      Tokens.sLg,
+      Tokens.sMd,
+    ),
     child: Text(title, style: AppText.title),
   );
 }
@@ -195,7 +201,10 @@ class _PlanCard extends StatelessWidget {
     ),
     child: Text(
       text,
-      style: AppText.caption.copyWith(color: Tokens.petrol, fontWeight: FontWeight.w700),
+      style: AppText.caption.copyWith(
+        color: Tokens.petrol,
+        fontWeight: FontWeight.w700,
+      ),
     ),
   );
 }
@@ -218,7 +227,12 @@ class _BuildingTile extends StatelessWidget {
     return Theme(
       data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
       child: Container(
-        margin: const EdgeInsets.fromLTRB(Tokens.sLg, 0, Tokens.sLg, Tokens.sMd),
+        margin: const EdgeInsets.fromLTRB(
+          Tokens.sLg,
+          0,
+          Tokens.sLg,
+          Tokens.sMd,
+        ),
         decoration: BoxDecoration(
           color: Tokens.surface,
           borderRadius: BorderRadius.circular(Tokens.radiusM),
@@ -230,7 +244,10 @@ class _BuildingTile extends StatelessWidget {
           shape: const RoundedRectangleBorder(),
           collapsedShape: const RoundedRectangleBorder(),
           leading: const Icon(AppIcons.agency, color: Tokens.petrol),
-          title: Text(building.nameAr, style: AppText.body.copyWith(fontWeight: FontWeight.w700)),
+          title: Text(
+            building.nameAr,
+            style: AppText.body.copyWith(fontWeight: FontWeight.w700),
+          ),
           subtitle: Text(
             l.buildingUnitsLabel(
               Fmt.number(building.availableCount),
@@ -238,10 +255,19 @@ class _BuildingTile extends StatelessWidget {
             ),
             style: AppText.caption.copyWith(color: Tokens.slate),
           ),
-          childrenPadding: const EdgeInsets.fromLTRB(Tokens.sMd, 0, Tokens.sMd, Tokens.sMd),
+          childrenPadding: const EdgeInsets.fromLTRB(
+            Tokens.sMd,
+            0,
+            Tokens.sMd,
+            Tokens.sMd,
+          ),
           children: [
             for (final u in building.units)
-              _UnitRow(unit: u, plan: project.planById(u.paymentPlanId), areaUnit: unit),
+              _UnitRow(
+                unit: u,
+                plan: project.planById(u.paymentPlanId),
+                areaUnit: unit,
+              ),
           ],
         ),
       ),
@@ -250,7 +276,11 @@ class _BuildingTile extends StatelessWidget {
 }
 
 class _UnitRow extends StatelessWidget {
-  const _UnitRow({required this.unit, required this.plan, required this.areaUnit});
+  const _UnitRow({
+    required this.unit,
+    required this.plan,
+    required this.areaUnit,
+  });
   final Unit unit;
   final PaymentPlan? plan;
   final AreaUnit areaUnit;
@@ -271,7 +301,10 @@ class _UnitRow extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(unit.code, style: AppText.body.copyWith(fontWeight: FontWeight.w800)),
+              Text(
+                unit.code,
+                style: AppText.body.copyWith(fontWeight: FontWeight.w800),
+              ),
               const SizedBox(width: Tokens.sSm),
               Text(
                 l.floorLabel(Fmt.number(unit.floor)),
@@ -288,7 +321,8 @@ class _UnitRow extends StatelessWidget {
             children: [
               _spec(AppIcons.propertyType, unit.propertyTypeAr),
               _spec(AppIcons.area, areaLabel(l, unit.areaSize, areaUnit)),
-              if (unit.bedrooms > 0) _spec(AppIcons.bed, Fmt.number(unit.bedrooms)),
+              if (unit.bedrooms > 0)
+                _spec(AppIcons.bed, Fmt.number(unit.bedrooms)),
             ],
           ),
           const SizedBox(height: Tokens.sSm),

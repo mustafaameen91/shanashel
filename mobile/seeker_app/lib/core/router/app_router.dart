@@ -28,7 +28,7 @@ import '../../features/viewings/presentation/my_viewings_screen.dart';
 import '../../features/search/presentation/search_screen.dart';
 import '../../features/shell/presentation/app_shell.dart';
 import '../../shared/models/listing.dart';
-import '../../shared/widgets/app_background.dart';
+import 'app_page.dart';
 
 /// App routing. A [StatefulShellRoute] gives each bottom-nav tab its own
 /// navigation stack and preserved state (BUILD-DOC section 6: 4 tabs).
@@ -38,9 +38,11 @@ import '../../shared/widgets/app_background.dart';
 final GoRouter appRouter = GoRouter(
   initialLocation: SearchScreen.path,
   routes: [
+    // Tabs live in an IndexedStack: switching is instant, with no transition
+    // and no rebuild, so there is nothing to flash.
     StatefulShellRoute.indexedStack(
-      builder: (context, state, navigationShell) =>
-          AppShell(navigationShell: navigationShell),
+      pageBuilder: (context, state, navigationShell) =>
+          _slidePage(state, AppShell(navigationShell: navigationShell)),
       branches: [
         StatefulShellBranch(
           routes: [
@@ -77,9 +79,6 @@ final GoRouter appRouter = GoRouter(
       ],
     ),
     // Full-screen routes pushed on top of the shell (they cover the nav).
-    // A native-style side slide moves only the content; the blurred background
-    // is painted fixed behind it (see [_slidePage]), so it never seams or
-    // reveals the page underneath.
     GoRoute(
       path: '${ListingDetailScreen.path}/:id',
       pageBuilder: (context, state) => _slidePage(
@@ -203,37 +202,7 @@ final GoRouter appRouter = GoRouter(
   ],
 );
 
-/// Native-style side slide for pushed full-screen routes. The content slides in
-/// from the trailing edge (right in LTR, left in RTL) while the blurred
-/// background stays fixed behind it — so there is no background seam and the
-/// route underneath is never revealed. The pushed screens are therefore
-/// transparent; this supplies their background.
-CustomTransitionPage<void> _slidePage(GoRouterState state, Widget child) {
-  return CustomTransitionPage<void>(
-    key: state.pageKey,
-    transitionDuration: const Duration(milliseconds: 280),
-    reverseTransitionDuration: const Duration(milliseconds: 240),
-    child: child,
-    transitionsBuilder: (context, animation, secondaryAnimation, child) {
-      final isRtl = Directionality.of(context) == TextDirection.rtl;
-      final position =
-          Tween<Offset>(
-            begin: Offset(isRtl ? -1 : 1, 0),
-            end: Offset.zero,
-          ).animate(
-            CurvedAnimation(
-              parent: animation,
-              curve: Curves.easeOutCubic,
-              reverseCurve: Curves.easeInCubic,
-            ),
-          );
-      return Stack(
-        children: [
-          // Fixed, opaque background — does not slide, so no seam.
-          const Positioned.fill(child: AppBackground()),
-          SlideTransition(position: position, child: child),
-        ],
-      );
-    },
-  );
-}
+/// Every route — the tab shell included — is an opaque [AppPage], so all
+/// pushes and pops share one transition and none shows an empty canvas.
+AppPage<void> _slidePage(GoRouterState state, Widget child) =>
+    AppPage<void>(key: state.pageKey, name: state.name, child: child);

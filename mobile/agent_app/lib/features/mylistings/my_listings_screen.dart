@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/errors.dart';
 import '../../shared/widgets/sheets.dart';
 import '../../shared/widgets/states.dart';
+import '../../shared/widgets/sub_page_header.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/app_shadows.dart';
@@ -24,10 +25,7 @@ class MyListingsScreen extends ConsumerWidget {
     final async = ref.watch(myListingsProvider);
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        title: const Text('عقاراتي'),
-      ),
+      appBar: const SubPageHeader(title: 'عقاراتي'),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: Tokens.petrol,
         foregroundColor: Colors.white,

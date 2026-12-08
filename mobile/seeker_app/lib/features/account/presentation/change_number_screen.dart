@@ -8,6 +8,7 @@ import '../../auth/controller/auth_controller.dart';
 import '../../../theme/app_icons.dart';
 import '../../../theme/app_text.dart';
 import '../../../theme/tokens.g.dart';
+import '../../../shared/widgets/sub_page_header.dart';
 
 /// Change-number flow (Task 16): request an OTP to the NEW number, then verify.
 class ChangeNumberScreen extends ConsumerStatefulWidget {
@@ -85,11 +86,8 @@ class _ChangeNumberScreenState extends ConsumerState<ChangeNumberScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     return Scaffold(
-      backgroundColor: Tokens.paper,
-      appBar: AppBar(
-        backgroundColor: Tokens.paper,
-        title: Text(l.changeNumberTitle),
-      ),
+      backgroundColor: Colors.transparent,
+      appBar: SubPageHeader(title: l.changeNumberTitle),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(Tokens.sLg),

@@ -7,7 +7,6 @@ import '../../../core/l10n/l10n.dart';
 import '../../../shared/models/listing.dart';
 import '../../../shared/widgets/agency_logo.dart';
 import '../../../shared/widgets/empty_state.dart';
-import '../../../shared/widgets/glass.dart';
 import '../../../shared/widgets/listing_card.dart';
 import '../../../shared/widgets/skeleton.dart';
 import '../../../theme/app_icons.dart';
@@ -19,6 +18,7 @@ import '../../enquiries/domain/enquiry.dart';
 import '../../listing_detail/presentation/listing_detail_screen.dart';
 import '../../saved/controller/favourites_controller.dart';
 import '../data/agency_repository.dart';
+import '../../../shared/widgets/sub_page_header.dart';
 
 /// An agency's public page: who they are + every listing they present.
 class AgencyScreen extends ConsumerWidget {
@@ -40,7 +40,7 @@ class AgencyScreen extends ConsumerWidget {
         bottom: false,
         child: Column(
           children: [
-            _TopBar(title: async.asData?.value.nameAr ?? name ?? ''),
+            SubPageHeader(title: async.asData?.value.nameAr ?? name ?? ''),
             Expanded(
               child: async.when(
                 loading: () => ListView(
@@ -74,10 +74,7 @@ class AgencyScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: Tokens.sMd),
                     if (a.listings.isEmpty)
-                      EmptyState(
-                        icon: AppIcons.home,
-                        title: l.agencyNoListings,
-                      )
+                      EmptyState(icon: AppIcons.home, title: l.agencyNoListings)
                     else
                       for (final x in a.listings)
                         Padding(
@@ -182,46 +179,6 @@ class _Header extends StatelessWidget {
               ],
             ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.title});
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Tokens.sLg,
-        Tokens.sSm,
-        Tokens.sLg,
-        Tokens.sSm,
-      ),
-      child: Row(
-        children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => Navigator.of(context).maybePop(),
-            child: const GlassSurface(
-              circle: true,
-              padding: EdgeInsets.all(Tokens.sSm + 2),
-              child: Icon(AppIcons.back, size: 20, color: Tokens.ink),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: AppText.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          const SizedBox(width: 40),
         ],
       ),
     );

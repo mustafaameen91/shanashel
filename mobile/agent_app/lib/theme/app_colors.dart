@@ -10,6 +10,12 @@ class AppColors {
   static const onBrand = Colors.white;
   static const whatsapp = Tokens.gain;
 
+  /// Dims the page underneath while another page slides over it.
+  static final Color pageScrim = Tokens.ink.withValues(alpha: 0.08);
+
+  /// Page header fill once content scrolls under it (canvas paper, near-opaque).
+  static final Color headerScrolled = Tokens.paper.withValues(alpha: 0.97);
+
   /// Soft background tint of a semantic colour (chips, badges, selected rows).
   static Color tint(Color c, [double alpha = 0.12]) => c.withValues(alpha: alpha);
 

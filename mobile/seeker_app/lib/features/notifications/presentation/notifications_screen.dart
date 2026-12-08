@@ -3,9 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../shared/widgets/empty_state.dart';
-import '../../../shared/widgets/glass.dart';
 import '../../../theme/app_icons.dart';
-import '../../../theme/app_text.dart';
 import '../../../theme/tokens.g.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,6 +14,7 @@ import '../../support/presentation/support_screen.dart';
 import '../../viewings/presentation/my_viewings_screen.dart';
 import '../controller/notifications_controller.dart';
 import 'widgets/notification_tile.dart';
+import '../../../shared/widgets/sub_page_header.dart';
 
 /// Notification inbox (GET /me/notifications). No push yet: items appear when
 /// the screen or app refreshes.
@@ -37,16 +36,18 @@ class NotificationsScreen extends ConsumerWidget {
         bottom: false,
         child: Column(
           children: [
-            _TopBar(
+            SubPageHeader(
               title: l.notificationsTitle,
-              action: unread == 0
-                  ? null
-                  : _MarkAllButton(
-                      label: l.markAllRead,
-                      onTap: () => ref
-                          .read(notificationsProvider.notifier)
-                          .markAllRead(),
-                    ),
+              actions: [
+                if (unread > 0)
+                  HeaderChip(
+                    icon: AppIcons.check,
+                    color: Tokens.petrol,
+                    semanticLabel: l.markAllRead,
+                    onTap: () =>
+                        ref.read(notificationsProvider.notifier).markAllRead(),
+                  ),
+              ],
             ),
             Expanded(
               child: !signedIn
@@ -104,72 +105,6 @@ class NotificationsScreen extends ConsumerWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.title, this.action});
-  final String title;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Tokens.sLg,
-        Tokens.sSm,
-        Tokens.sLg,
-        Tokens.sSm,
-      ),
-      child: Row(
-        children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => Navigator.of(context).maybePop(),
-            child: const GlassSurface(
-              circle: true,
-              padding: EdgeInsets.all(Tokens.sMd),
-              child: Icon(AppIcons.back, size: 22, color: Tokens.ink),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: AppText.title,
-            ),
-          ),
-          // Balances the back button; holds the optional action.
-          SizedBox(
-            width: 46,
-            child: action == null
-                ? null
-                : Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: action,
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MarkAllButton extends StatelessWidget {
-  const _MarkAllButton({required this.label, required this.onTap});
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Tooltip(
-        message: label,
-        child: const Icon(AppIcons.check, size: 24, color: Tokens.petrol),
       ),
     );
   }

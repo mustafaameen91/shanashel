@@ -11,6 +11,8 @@ import '../../../theme/tokens.g.dart';
 import '../controller/developers_controller.dart';
 import 'developer_detail_screen.dart';
 import 'widgets/developer_card.dart';
+import '../../../shared/widgets/sub_page_header.dart';
+import '../../../shared/widgets/skeleton.dart';
 
 /// Find-a-developer page: a searchable list of development companies.
 /// Tapping one opens its profile with the properties it offers.
@@ -30,7 +32,7 @@ class DevelopersScreen extends ConsumerWidget {
         bottom: false,
         child: Column(
           children: [
-            _TopBar(title: l.toolFindDevelopers),
+            SubPageHeader(title: l.toolFindDevelopers),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 Tokens.sLg,
@@ -70,9 +72,7 @@ class DevelopersScreen extends ConsumerWidget {
                           ),
                         ),
                       ),
-                loading: () => const Center(
-                  child: CircularProgressIndicator(color: Tokens.petrol),
-                ),
+                loading: () => const PageSkeleton(),
                 error: (_, _) => EmptyState(
                   icon: AppIcons.error,
                   title: context.l10n.loadErrorTitle,
@@ -84,44 +84,6 @@ class DevelopersScreen extends ConsumerWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.title});
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Tokens.sLg,
-        Tokens.sSm,
-        Tokens.sLg,
-        Tokens.sSm,
-      ),
-      child: Row(
-        children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => Navigator.of(context).maybePop(),
-            child: const GlassSurface(
-              circle: true,
-              padding: EdgeInsets.all(Tokens.sMd),
-              child: Icon(AppIcons.back, size: 22, color: Tokens.ink),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: AppText.title,
-            ),
-          ),
-          const SizedBox(width: 46), // balances the back button
-        ],
       ),
     );
   }

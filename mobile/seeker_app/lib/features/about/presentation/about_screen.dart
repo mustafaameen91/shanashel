@@ -4,10 +4,10 @@ import '../../../core/app_info.dart';
 import '../../../core/format/fmt.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../shared/widgets/brand_mark.dart';
-import '../../../shared/widgets/glass.dart';
 import '../../../theme/app_icons.dart';
 import '../../../theme/app_text.dart';
 import '../../../theme/tokens.g.dart';
+import '../../../shared/widgets/sub_page_header.dart';
 
 /// About page: the brand mark, a short story about the app, and the version.
 class AboutScreen extends StatelessWidget {
@@ -24,7 +24,7 @@ class AboutScreen extends StatelessWidget {
         bottom: false,
         child: Column(
           children: [
-            _TopBar(title: l.aboutUs),
+            SubPageHeader(title: l.aboutUs),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(
@@ -140,44 +140,6 @@ class _Footer extends StatelessWidget {
           style: AppText.micro.copyWith(color: Tokens.slate),
         ),
       ],
-    );
-  }
-}
-
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.title});
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Tokens.sLg,
-        Tokens.sSm,
-        Tokens.sLg,
-        Tokens.sSm,
-      ),
-      child: Row(
-        children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => Navigator.of(context).maybePop(),
-            child: const GlassSurface(
-              circle: true,
-              padding: EdgeInsets.all(Tokens.sMd),
-              child: Icon(AppIcons.back, size: 22, color: Tokens.ink),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: AppText.title,
-            ),
-          ),
-          const SizedBox(width: 46), // balances the back button
-        ],
-      ),
     );
   }
 }

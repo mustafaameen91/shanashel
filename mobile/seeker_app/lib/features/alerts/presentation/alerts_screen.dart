@@ -4,13 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../shared/widgets/empty_state.dart';
-import '../../../shared/widgets/glass.dart';
 import '../../../theme/app_icons.dart';
 import '../../../theme/app_text.dart';
 import '../../../theme/tokens.g.dart';
 import '../controller/alerts_controller.dart';
 import 'new_alert_screen.dart';
 import 'widgets/alert_card.dart';
+import '../../../shared/widgets/sub_page_header.dart';
 
 /// Saved alerts: notify me when a broker/developer/project posts a property.
 class AlertsScreen extends ConsumerWidget {
@@ -31,7 +31,7 @@ class AlertsScreen extends ConsumerWidget {
         bottom: false,
         child: Column(
           children: [
-            _TopBar(title: l.toolSavedAlerts),
+            SubPageHeader(title: l.toolSavedAlerts),
             Expanded(
               child: alerts.isEmpty
                   ? EmptyState(
@@ -96,44 +96,6 @@ class AlertsScreen extends ConsumerWidget {
               ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.title});
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Tokens.sLg,
-        Tokens.sSm,
-        Tokens.sLg,
-        Tokens.sSm,
-      ),
-      child: Row(
-        children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => Navigator.of(context).maybePop(),
-            child: const GlassSurface(
-              circle: true,
-              padding: EdgeInsets.all(Tokens.sMd),
-              child: Icon(AppIcons.back, size: 22, color: Tokens.ink),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: AppText.title,
-            ),
-          ),
-          const SizedBox(width: 46), // balances the back button
-        ],
       ),
     );
   }

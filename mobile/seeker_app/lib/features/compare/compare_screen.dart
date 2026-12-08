@@ -13,6 +13,7 @@ import '../../theme/app_text.dart';
 import '../../theme/tokens.g.dart';
 import '../listing_detail/presentation/listing_detail_screen.dart';
 import 'compare_controller.dart';
+import '../../shared/widgets/sub_page_header.dart';
 
 /// Side-by-side comparison of up to 4 listings (Task 14). The label column is
 /// pinned; the listing columns scroll horizontally. Row heights are fixed so
@@ -34,21 +35,15 @@ class CompareScreen extends ConsumerWidget {
     final unit = ref.watch(unitProvider);
 
     return Scaffold(
-      backgroundColor: Tokens.paper,
-      appBar: AppBar(
-        backgroundColor: Tokens.paper,
-        title: Text(l.compareTitle),
+      backgroundColor: Colors.transparent,
+      appBar: SubPageHeader(
+        title: l.compareTitle,
         actions: [
           if (items.isNotEmpty)
-            TextButton(
-              onPressed: () => ref.read(compareProvider.notifier).clear(),
-              child: Text(
-                l.compareClear,
-                style: AppText.body.copyWith(
-                  color: Tokens.petrol,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+            HeaderChip(
+              icon: AppIcons.delete,
+              semanticLabel: l.compareClear,
+              onTap: () => ref.read(compareProvider.notifier).clear(),
             ),
         ],
       ),
@@ -102,15 +97,22 @@ class _Table extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final minPrice = items.map((e) => e.priceAmount).reduce((a, b) => a < b ? a : b);
-    final maxArea = items.map((e) => e.areaSize).reduce((a, b) => a > b ? a : b);
+    final minPrice = items
+        .map((e) => e.priceAmount)
+        .reduce((a, b) => a < b ? a : b);
+    final maxArea = items
+        .map((e) => e.areaSize)
+        .reduce((a, b) => a > b ? a : b);
     final ctx = _Ctx(l, unit, minPrice, maxArea);
 
     final rows = <_Row>[
       _Row(l.compareRowPrice, (li, c) => _priceCell(li, c)),
       _Row(l.compareRowType, (li, c) => _text(li.propertyTypeAr)),
-      _Row(l.compareRowPurpose,
-          (li, c) => _text(li.purpose == Purpose.sale ? c.l.forSale : c.l.forRent)),
+      _Row(
+        l.compareRowPurpose,
+        (li, c) =>
+            _text(li.purpose == Purpose.sale ? c.l.forSale : c.l.forRent),
+      ),
       _Row(l.compareRowArea, (li, c) => _areaCell(li, c)),
       _Row(l.compareRowBeds, (li, c) => _text('${li.bedrooms}')),
       _Row(l.compareRowBaths, (li, c) => _text('${li.bathrooms}')),
@@ -210,7 +212,10 @@ class _Table extends StatelessWidget {
                         fit: BoxFit.cover,
                         errorBuilder: (c, _, _) => Container(
                           color: Tokens.petrol.withValues(alpha: 0.08),
-                          child: const Icon(AppIcons.home, color: Tokens.petrol),
+                          child: const Icon(
+                            AppIcons.home,
+                            color: Tokens.petrol,
+                          ),
                         ),
                       ),
                       PositionedDirectional(
@@ -221,7 +226,11 @@ class _Table extends StatelessWidget {
                           child: const CircleAvatar(
                             radius: 13,
                             backgroundColor: Colors.black45,
-                            child: Icon(AppIcons.close, size: 15, color: Colors.white),
+                            child: Icon(
+                              AppIcons.close,
+                              size: 15,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ),

@@ -5,20 +5,23 @@ import '../../core/l10n/l10n.dart';
 import '../../core/network/api_client.dart';
 import '../../theme/app_text.dart';
 import '../../theme/tokens.g.dart';
+import '../../shared/widgets/sub_page_header.dart';
+import '../../shared/widgets/skeleton.dart';
 
 class LegalDoc {
   const LegalDoc({required this.titleAr, required this.bodyAr});
   final String titleAr;
   final String bodyAr;
 
-  factory LegalDoc.fromJson(Map<String, dynamic> j) => LegalDoc(
-    titleAr: j['titleAr'] as String,
-    bodyAr: j['bodyAr'] as String,
-  );
+  factory LegalDoc.fromJson(Map<String, dynamic> j) =>
+      LegalDoc(titleAr: j['titleAr'] as String, bodyAr: j['bodyAr'] as String);
 }
 
 /// Fetches an editable legal/info page (privacy | terms | about) from the CMS.
-final legalProvider = FutureProvider.family<LegalDoc, String>((ref, slug) async {
+final legalProvider = FutureProvider.family<LegalDoc, String>((
+  ref,
+  slug,
+) async {
   final data = await ref.read(apiClientProvider).getData('/legal/$slug');
   return LegalDoc.fromJson(data as Map<String, dynamic>);
 });
@@ -35,11 +38,10 @@ class LegalScreen extends ConsumerWidget {
     final l = context.l10n;
     final async = ref.watch(legalProvider(slug));
     return Scaffold(
-      backgroundColor: Tokens.paper,
-      appBar: AppBar(backgroundColor: Tokens.paper, title: Text(title)),
+      backgroundColor: Colors.transparent,
+      appBar: SubPageHeader(title: title),
       body: async.when(
-        loading: () =>
-            const Center(child: CircularProgressIndicator(color: Tokens.petrol)),
+        loading: () => const PageSkeleton(rows: 5),
         error: (_, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(Tokens.sXl),

@@ -32,6 +32,13 @@ class AppText {
     fontWeight: FontWeight.w600,
     color: Tokens.ink,
   );
+  /// Page header title (SubPageHeader): 17 semibold, display family.
+  static final TextStyle headerTitle = GoogleFonts.readexPro(
+    fontSize: Tokens.fsBodyL,
+    height: Tokens.lhTitle,
+    fontWeight: FontWeight.w600,
+    color: Tokens.ink,
+  );
   static final TextStyle bodyL = GoogleFonts.ibmPlexSansArabic(
     fontSize: Tokens.fsBodyL,
     height: Tokens.lhBodyL,

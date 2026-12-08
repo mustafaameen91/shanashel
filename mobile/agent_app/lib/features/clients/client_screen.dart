@@ -6,6 +6,7 @@ import '../../core/errors.dart';
 import '../../core/format.dart';
 import '../../shared/widgets/segment_tabs.dart';
 import '../../shared/widgets/states.dart';
+import '../../shared/widgets/sub_page_header.dart';
 import '../../shared/widgets/ui.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/app_sizes.dart';
@@ -39,7 +40,11 @@ class _ClientScreenState extends ConsumerState<ClientScreen> {
     final manager = ref.watch(authProvider).asData?.value?.isManager == true;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: Text(async.asData?.value.name ?? 'العميل')),
+      appBar: SubPageHeader(
+        title: async.asData?.value.name ?? 'العميل',
+        // LRI…PDI keeps the phone LTR inside the RTL line.
+        subtitle: (async.asData?.value.phone ?? '').isEmpty ? null : '\u2066${Fmt.phone(async.asData!.value.phone)}\u2069',
+      ),
       floatingActionButton: async.hasValue
           ? FloatingActionButton.extended(
               onPressed: () => showAddActivitySheet(context, ref, clientId: widget.id),

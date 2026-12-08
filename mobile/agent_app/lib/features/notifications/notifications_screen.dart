@@ -6,6 +6,7 @@ import '../../core/errors.dart';
 import '../../core/format.dart';
 import '../../shared/widgets/sheets.dart';
 import '../../shared/widgets/states.dart';
+import '../../shared/widgets/sub_page_header.dart';
 import '../../shared/widgets/ui.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_icons.dart';
@@ -28,14 +29,15 @@ class NotificationsScreen extends ConsumerWidget {
     final hasUnread = async.asData?.value.any((n) => !n.isRead) ?? false;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        title: const Text('الإشعارات'),
+      appBar: SubPageHeader(
+        title: 'الإشعارات',
         actions: [
           if (hasUnread)
-            TextButton.icon(
+            HeaderAction(
               onPressed: () => guarded(context, () => ref.read(notificationsProvider.notifier).markAllRead(), success: 'عُلّم الكل كمقروء'),
-              icon: const Icon(AppIcons.markRead, size: AppSizes.iconSm),
-              label: const Text('قراءة الكل'),
+              icon: AppIcons.markRead,
+              tooltip: 'قراءة الكل',
+              label: 'قراءة الكل',
             ),
         ],
       ),

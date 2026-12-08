@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../core/api.dart';
 import '../../core/errors.dart';
 import '../../core/taxonomy.dart';
+import '../../shared/widgets/sub_page_header.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/app_text.dart';
 import '../../theme/tokens.g.dart';
@@ -168,10 +169,7 @@ class _ListingFormScreenState extends ConsumerState<ListingFormScreen> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        title: Text(_isEdit ? 'تعديل عقار' : 'إضافة عقار'),
-      ),
+      appBar: SubPageHeader(title: _isEdit ? 'تعديل عقار' : 'إضافة عقار'),
       body: ListView(
         padding: const EdgeInsets.all(Tokens.sLg),
         children: [

@@ -48,9 +48,9 @@ class AuthController extends AsyncNotifier<AppUser?> {
   Future<void> updateName(String name) async {
     final token = _token;
     if (token == null) return;
-    final data = await ref
-        .read(authedApiProvider)
-        .patch('/profile', token, {'name': name});
+    final data = await ref.read(authedApiProvider).patch('/profile', token, {
+      'name': name,
+    });
     state = AsyncData(AppUser.fromJson(data as Map<String, dynamic>));
   }
 
@@ -58,9 +58,11 @@ class AuthController extends AsyncNotifier<AppUser?> {
   Future<String?> requestPhoneChange(String phone) async {
     final token = _token;
     if (token == null) return null;
-    final data = await ref
-        .read(authedApiProvider)
-        .post('/phone/request', token, {'phone': phone});
+    final data = await ref.read(authedApiProvider).post(
+      '/phone/request',
+      token,
+      {'phone': phone},
+    );
     return (data as Map<String, dynamic>)['devCode'] as String?;
   }
 
@@ -68,9 +70,11 @@ class AuthController extends AsyncNotifier<AppUser?> {
   Future<void> verifyPhoneChange(String phone, String code) async {
     final token = _token;
     if (token == null) return;
-    final data = await ref
-        .read(authedApiProvider)
-        .post('/phone/verify', token, {'phone': phone, 'code': code});
+    final data = await ref.read(authedApiProvider).post(
+      '/phone/verify',
+      token,
+      {'phone': phone, 'code': code},
+    );
     state = AsyncData(AppUser.fromJson(data as Map<String, dynamic>));
   }
 

@@ -7,6 +7,7 @@ import '../../core/errors.dart';
 import '../../shared/widgets/segment_tabs.dart';
 import '../../shared/widgets/sheets.dart';
 import '../../shared/widgets/states.dart';
+import '../../shared/widgets/sub_page_header.dart';
 import '../../shared/widgets/ui.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_icons.dart';
@@ -72,7 +73,7 @@ class _PipelineSettingsScreenState extends ConsumerState<PipelineSettingsScreen>
     final async = ref.watch(pipelineProvider(_track));
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: const Text('مراحل خط الصفقات')),
+      appBar: const SubPageHeader(title: 'مراحل خط الصفقات'),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(null),
         icon: const Icon(AppIcons.add),

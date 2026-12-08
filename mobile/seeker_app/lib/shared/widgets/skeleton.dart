@@ -55,3 +55,34 @@ class _SkeletonBoxState extends State<SkeletonBox>
     ),
   );
 }
+
+/// Page-level loading placeholder shown from a pushed page's first frame, so
+/// the page never opens on an empty area. [hero] adds a cover-sized block.
+class PageSkeleton extends StatelessWidget {
+  const PageSkeleton({super.key, this.hero = false, this.rows = 4});
+
+  final bool hero;
+  final int rows;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(Tokens.sLg),
+      children: [
+        if (hero) ...[
+          const SkeletonBox(height: 180, radius: Tokens.radiusL),
+          const SizedBox(height: Tokens.sLg),
+          const SkeletonBox(width: 200, height: 22),
+          const SizedBox(height: Tokens.sSm),
+          const SkeletonBox(width: 140),
+          const SizedBox(height: Tokens.s2xl),
+        ],
+        for (var i = 0; i < rows; i++) ...[
+          const SkeletonBox(height: 96, radius: Tokens.radiusL),
+          const SizedBox(height: Tokens.sMd),
+        ],
+      ],
+    );
+  }
+}

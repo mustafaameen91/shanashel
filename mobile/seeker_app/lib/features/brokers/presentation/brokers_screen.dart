@@ -11,6 +11,8 @@ import '../../../theme/tokens.g.dart';
 import '../controller/brokers_controller.dart';
 import 'broker_detail_screen.dart';
 import 'widgets/broker_card.dart';
+import '../../../shared/widgets/sub_page_header.dart';
+import '../../../shared/widgets/skeleton.dart';
 
 /// Find-a-broker page: a searchable list of brokers (BUILD-DOC IV.8 دلال track).
 class BrokersScreen extends ConsumerWidget {
@@ -29,7 +31,7 @@ class BrokersScreen extends ConsumerWidget {
         bottom: false,
         child: Column(
           children: [
-            _TopBar(title: l.toolFindBroker),
+            SubPageHeader(title: l.toolFindBroker),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 Tokens.sLg,
@@ -68,9 +70,7 @@ class BrokersScreen extends ConsumerWidget {
                           ),
                         ),
                       ),
-                loading: () => const Center(
-                  child: CircularProgressIndicator(color: Tokens.petrol),
-                ),
+                loading: () => const PageSkeleton(),
                 error: (_, _) => EmptyState(
                   icon: AppIcons.error,
                   title: context.l10n.loadErrorTitle,
@@ -82,44 +82,6 @@ class BrokersScreen extends ConsumerWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.title});
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Tokens.sLg,
-        Tokens.sSm,
-        Tokens.sLg,
-        Tokens.sSm,
-      ),
-      child: Row(
-        children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => Navigator.of(context).maybePop(),
-            child: const GlassSurface(
-              circle: true,
-              padding: EdgeInsets.all(Tokens.sMd),
-              child: Icon(AppIcons.back, size: 22, color: Tokens.ink),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: AppText.title,
-            ),
-          ),
-          const SizedBox(width: 46), // balances the back button
-        ],
       ),
     );
   }

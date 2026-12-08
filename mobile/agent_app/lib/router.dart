@@ -18,6 +18,7 @@ import 'features/mylistings/listing_form_screen.dart';
 import 'features/mylistings/my_listings_screen.dart';
 import 'features/notifications/notifications_screen.dart';
 import 'features/transfers/transfers_screen.dart';
+import 'shared/app_page.dart';
 
 /// Whether a token was found at boot (set in main via override).
 final initialLoggedInProvider = Provider<bool>((_) => false);
@@ -42,27 +43,27 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: LoginScreen.path, builder: (_, _) => const LoginScreen()),
+      GoRoute(path: LoginScreen.path, pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const LoginScreen())),
       GoRoute(
         path: OtpScreen.path,
-        builder: (_, state) {
+        pageBuilder: (_, state) {
           final args = state.extra as OtpArgs;
-          return OtpScreen(phone: args.phone, devCode: args.devCode);
+          return AppPage(key: state.pageKey, child: OtpScreen(phone: args.phone, devCode: args.devCode));
         },
       ),
-      GoRoute(path: HomeScreen.path, builder: (_, _) => const HomeScreen()),
-      GoRoute(path: CaptureScreen.path, builder: (_, state) => CaptureScreen(job: state.extra as Job)),
-      GoRoute(path: ListingFormScreen.path, builder: (_, state) => ListingFormScreen(existing: state.extra as AgencyListing?)),
-      GoRoute(path: MyListingsScreen.path, builder: (_, _) => const MyListingsScreen()),
-      GoRoute(path: JobsScreen.path, builder: (_, _) => const JobsScreen()),
-      GoRoute(path: NotificationsScreen.path, builder: (_, _) => const NotificationsScreen()),
-      GoRoute(path: LeadDetailScreen.pathPattern, builder: (_, state) => LeadDetailScreen(id: state.pathParameters['id']!)),
-      GoRoute(path: ClientsScreen.path, builder: (_, _) => const ClientsScreen()),
-      GoRoute(path: ClientScreen.pathPattern, builder: (_, state) => ClientScreen(id: state.pathParameters['id']!)),
-      GoRoute(path: TransfersScreen.path, builder: (_, _) => const TransfersScreen()),
+      GoRoute(path: HomeScreen.path, pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const HomeScreen())),
+      GoRoute(path: CaptureScreen.path, pageBuilder: (_, state) => AppPage(key: state.pageKey, child: CaptureScreen(job: state.extra as Job))),
+      GoRoute(path: ListingFormScreen.path, pageBuilder: (_, state) => AppPage(key: state.pageKey, child: ListingFormScreen(existing: state.extra as AgencyListing?))),
+      GoRoute(path: MyListingsScreen.path, pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const MyListingsScreen())),
+      GoRoute(path: JobsScreen.path, pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const JobsScreen())),
+      GoRoute(path: NotificationsScreen.path, pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const NotificationsScreen())),
+      GoRoute(path: LeadDetailScreen.pathPattern, pageBuilder: (_, state) => AppPage(key: state.pageKey, child: LeadDetailScreen(id: state.pathParameters['id']!))),
+      GoRoute(path: ClientsScreen.path, pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const ClientsScreen())),
+      GoRoute(path: ClientScreen.pathPattern, pageBuilder: (_, state) => AppPage(key: state.pageKey, child: ClientScreen(id: state.pathParameters['id']!))),
+      GoRoute(path: TransfersScreen.path, pageBuilder: (_, s) => AppPage(key: s.pageKey, child: const TransfersScreen())),
       GoRoute(
         path: PipelineSettingsScreen.path,
-        builder: (_, state) => PipelineSettingsScreen(initialTrack: state.extra as String?),
+        pageBuilder: (_, state) => AppPage(key: state.pageKey, child: PipelineSettingsScreen(initialTrack: state.extra as String?)),
       ),
     ],
   );

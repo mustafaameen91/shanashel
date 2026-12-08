@@ -4,13 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../shared/models/listing.dart';
-import '../../../shared/widgets/glass.dart';
 import '../../../theme/app_icons.dart';
 import '../../../theme/app_text.dart';
 import '../../../theme/tokens.g.dart';
 import '../../taxonomy/taxonomy.dart';
 import '../controller/filters_controller.dart';
 import '../domain/search_filters.dart';
+import '../../../shared/widgets/sub_page_header.dart';
 
 /// The search filters sheet (BUILD-DOC 6.2). Edits a local draft, then applies
 /// it to [searchFiltersProvider] which the feed watches.
@@ -71,7 +71,7 @@ class _FiltersScreenState extends ConsumerState<FiltersScreen> {
         bottom: false,
         child: Column(
           children: [
-            _TopBar(title: l.filtersTitle),
+            SubPageHeader(title: l.filtersTitle),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(
@@ -546,44 +546,6 @@ class _Footer extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.title});
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Tokens.sLg,
-        Tokens.sSm,
-        Tokens.sLg,
-        Tokens.sSm,
-      ),
-      child: Row(
-        children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => Navigator.of(context).maybePop(),
-            child: const GlassSurface(
-              circle: true,
-              padding: EdgeInsets.all(Tokens.sMd),
-              child: Icon(AppIcons.back, size: 22, color: Tokens.ink),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: AppText.title,
-            ),
-          ),
-          const SizedBox(width: 46),
-        ],
       ),
     );
   }

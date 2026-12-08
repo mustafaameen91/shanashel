@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/errors.dart';
 import '../../core/format.dart';
 import '../../shared/widgets/states.dart';
+import '../../shared/widgets/sub_page_header.dart';
 import '../../shared/widgets/ui.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/app_sizes.dart';
@@ -41,7 +42,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
     final first = ref.watch(clientsPageProvider((_q, 1)));
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: const Text('العملاء')),
+      appBar: const SubPageHeader(title: 'العملاء'),
       body: Column(
         children: [
           Padding(

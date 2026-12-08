@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../shared/widgets/sub_page_header.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/app_sizes.dart';
 import '../../theme/app_text.dart';
@@ -20,10 +21,7 @@ class JobsScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        title: const Text('عقارات بحاجة للتوثيق'),
-      ),
+      appBar: const SubPageHeader(title: 'عقارات بحاجة للتوثيق'),
       body: RefreshIndicator(
         color: Tokens.petrol,
         onRefresh: () => ref.read(jobsProvider.notifier).refresh(),

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api.dart';
 import '../../core/auth.dart';
+import '../../shared/widgets/sub_page_header.dart';
 import '../../theme/app_text.dart';
 import '../../theme/tokens.g.dart';
 import '../home/home_screen.dart';
@@ -59,10 +60,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        title: const Text('تأكيد الرقم'),
-      ),
+      appBar: const SubPageHeader(title: 'تأكيد الرقم'),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(Tokens.sLg),

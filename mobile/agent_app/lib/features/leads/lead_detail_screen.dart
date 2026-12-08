@@ -8,6 +8,7 @@ import '../../core/format.dart';
 import '../../shared/widgets/sheets.dart';
 import '../../shared/widgets/sla_bar.dart';
 import '../../shared/widgets/states.dart';
+import '../../shared/widgets/sub_page_header.dart';
 import '../../shared/widgets/ui.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_icons.dart';
@@ -35,8 +36,10 @@ class LeadDetailScreen extends ConsumerWidget {
     final d = async.asData?.value;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        title: Text(d?.lead.client.name ?? 'الطلب'),
+      appBar: SubPageHeader(
+        title: d?.lead.client.name ?? 'الطلب',
+        // LRI…PDI keeps the phone LTR inside the RTL line.
+        subtitle: (d?.lead.client.phone ?? '').isEmpty ? null : '\u2066${Fmt.phone(d!.lead.client.phone)}\u2069',
         actions: [if (d != null) _Menu(detail: d, isManager: user?.isManager == true)],
       ),
       floatingActionButton: d == null
@@ -70,7 +73,8 @@ class _Menu extends ConsumerWidget {
     final l = detail.lead;
     return PopupMenuButton<String>(
       tooltip: 'إجراءات',
-      icon: const Icon(AppIcons.more),
+      borderRadius: BorderRadius.circular(Tokens.radiusFull),
+      child: const HeaderAction(icon: AppIcons.more, tooltip: 'إجراءات'),
       onSelected: (v) {
         switch (v) {
           case 'edit':

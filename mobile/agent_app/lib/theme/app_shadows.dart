@@ -47,4 +47,14 @@ class AppShadows {
       spreadRadius: -8,
     ),
   ];
+
+  /// Page header once content scrolls under it: a soft drop below the bar.
+  static const List<BoxShadow> header = [
+    BoxShadow(
+      color: Tokens.shadowFloatColor,
+      offset: Offset(0, 4),
+      blurRadius: 12,
+      spreadRadius: -6,
+    ),
+  ];
 }

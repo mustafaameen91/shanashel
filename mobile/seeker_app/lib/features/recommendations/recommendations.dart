@@ -7,12 +7,17 @@ import '../auth/controller/auth_controller.dart';
 
 /// "عقارات مشابهة" for a listing detail — scored server-side by type, district,
 /// purpose and price proximity. Empty on failure (section just hides).
-final similarProvider =
-    FutureProvider.family<List<Listing>, String>((ref, id) async {
+final similarProvider = FutureProvider.family<List<Listing>, String>((
+  ref,
+  id,
+) async {
   try {
     final data =
-        await ref.read(apiClientProvider).getData('/listings/$id/similar') as List;
-    return data.map((e) => Listing.fromJson(e as Map<String, dynamic>)).toList();
+        await ref.read(apiClientProvider).getData('/listings/$id/similar')
+            as List;
+    return data
+        .map((e) => Listing.fromJson(e as Map<String, dynamic>))
+        .toList();
   } catch (_) {
     return const <Listing>[];
   }
@@ -29,7 +34,9 @@ final recommendedProvider = FutureProvider<List<Listing>>((ref) async {
   try {
     final data =
         await ref.read(authedApiProvider).get('/recommended', token) as List;
-    return data.map((e) => Listing.fromJson(e as Map<String, dynamic>)).toList();
+    return data
+        .map((e) => Listing.fromJson(e as Map<String, dynamic>))
+        .toList();
   } catch (_) {
     return const <Listing>[];
   }

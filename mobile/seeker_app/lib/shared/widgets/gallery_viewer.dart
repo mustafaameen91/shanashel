@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/app_text.dart';
 import '../../core/format/fmt.dart';
+import '../../theme/tokens.g.dart';
+import 'sub_page_header.dart';
 
 /// Fullscreen, swipeable, pinch-to-zoom image viewer. Reusable.
 /// Open with `GalleryViewer.open(context, images, initialIndex)`.
@@ -75,15 +77,21 @@ class _GalleryViewerState extends State<GalleryViewer> {
               );
             },
           ),
-          // Close button.
+          // Close button: the same round chip as every page header.
           SafeArea(
             child: Align(
               alignment: AlignmentDirectional.topStart,
               child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: IconButton(
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  icon: const Icon(Icons.close, color: Colors.white),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Tokens.sLg,
+                  vertical: Tokens.sSm,
+                ),
+                child: HeaderChip(
+                  icon: AppIcons.close,
+                  semanticLabel: MaterialLocalizations.of(
+                    context,
+                  ).closeButtonTooltip,
+                  onTap: () => Navigator.of(context).maybePop(),
                 ),
               ),
             ),

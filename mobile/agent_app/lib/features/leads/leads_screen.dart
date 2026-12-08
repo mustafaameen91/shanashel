@@ -10,6 +10,7 @@ import '../../shared/widgets/segment_tabs.dart';
 import '../../shared/widgets/sheets.dart';
 import '../../shared/widgets/sla_bar.dart';
 import '../../shared/widgets/states.dart';
+import '../../shared/widgets/sub_page_header.dart';
 import '../../shared/widgets/ui.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/app_sizes.dart';
@@ -68,14 +69,15 @@ class _LeadsScreenState extends ConsumerState<LeadsScreen> {
     final all = async.asData?.value ?? const <Lead>[];
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        title: const Text('الطلبات'),
+      appBar: SubPageHeader(
+        title: 'الطلبات',
         actions: [
           if ((user?.tracks.length ?? 1) > 1)
             PopupMenuButton<String>(
               tooltip: 'المسار',
               initialValue: _track,
-              icon: Icon(AppIcons.filter, color: _track == 'ALL' ? Tokens.ink : Tokens.petrol),
+              borderRadius: BorderRadius.circular(Tokens.radiusFull),
+              child: HeaderAction(icon: AppIcons.filter, tooltip: 'المسار', active: _track != 'ALL'),
               onSelected: (v) => setState(() => _track = v),
               itemBuilder: (_) => const [
                 PopupMenuItem(value: 'ALL', child: Text('كل المسارات')),

@@ -7,6 +7,7 @@ import '../../core/errors.dart';
 import '../../shared/widgets/notification_bell.dart';
 import '../../shared/widgets/segment_tabs.dart';
 import '../../shared/widgets/states.dart';
+import '../../shared/widgets/sub_page_header.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/tokens.g.dart';
 import '../clients/client_screen.dart';
@@ -32,14 +33,16 @@ class _FollowUpsScreenState extends ConsumerState<FollowUpsScreen> {
     final f = async.asData?.value;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        title: const Text('المتابعات'),
+      appBar: SubPageHeader(
+        title: 'المتابعات',
+        subtitle: manager ? (scope == 'team' ? 'متابعات الفريق' : 'متابعاتي') : null,
         actions: [
           if (manager)
             PopupMenuButton<String>(
               tooltip: 'النطاق',
               initialValue: scope,
-              icon: Icon(AppIcons.clients, color: scope == 'team' ? Tokens.petrol : Tokens.ink),
+              borderRadius: BorderRadius.circular(Tokens.radiusFull),
+              child: HeaderAction(icon: AppIcons.clients, tooltip: 'النطاق', active: scope == 'team'),
               onSelected: (v) => setState(() => _scope = v),
               itemBuilder: (_) => const [
                 PopupMenuItem(value: 'mine', child: Text('متابعاتي')),

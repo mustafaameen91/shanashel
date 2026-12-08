@@ -12,7 +12,6 @@ import '../../../shared/models/listing.dart';
 import '../../../shared/widgets/agency_logo.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/gallery_viewer.dart';
-import '../../../shared/widgets/glass.dart';
 import '../../../shared/widgets/gradient_button.dart';
 import '../../../shared/widgets/listing_card.dart';
 import '../../../shared/widgets/price_text.dart';
@@ -32,6 +31,7 @@ import '../../saved/controller/favourites_controller.dart';
 import '../../search/data/search_repository.dart';
 import '../../support/presentation/report_sheet.dart';
 import '../../viewings/presentation/book_viewing_sheet.dart';
+import '../../../shared/widgets/sub_page_header.dart';
 
 /// Property details page (BUILD-DOC 7.2). Sticky tab bar that scroll-spies to
 /// sections (tap a tab → scrolls to it; scrolling updates the active tab).
@@ -208,80 +208,44 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     );
   }
 
-  Widget _actionRowShell() => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      Tokens.sLg,
-      Tokens.sSm,
-      Tokens.sLg,
-      Tokens.sSm,
-    ),
-    child: Row(
-      children: [
-        _circle(AppIcons.back, onTap: () => Navigator.of(context).maybePop()),
-      ],
-    ),
-  );
+  // Before the listing loads: the same header, back chip only.
+  Widget _actionRowShell() => const SubPageHeader();
 
   Widget _actionRow(Listing l) {
+    final loc = context.l10n;
     final isFav = ref.watch(favouritesProvider).contains(l.id);
     final isComparing = ref.watch(compareProvider).any((e) => e.id == l.id);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Tokens.sLg,
-        Tokens.sSm,
-        Tokens.sLg,
-        Tokens.sSm,
-      ),
-      child: Row(
-        children: [
-          _circle(AppIcons.back, onTap: () => Navigator.of(context).maybePop()),
-          const Spacer(),
-          _circle(
-            AppIcons.flag,
-            onTap: () => showReportSheet(context, ref, l.id),
-          ),
-          const SizedBox(width: Tokens.sSm),
-          _circle(
-            AppIcons.compare,
-            fill: isComparing ? 1 : 0,
-            color: isComparing ? Tokens.petrol : Tokens.ink,
-            onTap: () {
-              final ok = ref.read(compareProvider.notifier).toggle(l);
-              if (!ok) {
-                ScaffoldMessenger.of(context)
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(
-                    SnackBar(content: Text(context.l10n.compareFull)),
-                  );
-              }
-            },
-          ),
-          const SizedBox(width: Tokens.sSm),
-          _circle(
-            AppIcons.favourite,
-            fill: isFav ? 1 : 0,
-            color: isFav ? Tokens.flag : Tokens.ink,
-            onTap: () => ref.read(favouritesProvider.notifier).toggle(l.id),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _circle(
-    IconData icon, {
-    double fill = 0,
-    Color color = Tokens.ink,
-    VoidCallback? onTap,
-  }) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: GlassSurface(
-        circle: true,
-        padding: const EdgeInsets.all(Tokens.sSm + 2),
-        child: Icon(icon, fill: fill, size: 20, color: color),
-      ),
+    return SubPageHeader(
+      // The section tabs directly below already draw the edge.
+      elevateOnScroll: false,
+      actions: [
+        HeaderChip(
+          icon: AppIcons.flag,
+          semanticLabel: loc.reportListing,
+          onTap: () => showReportSheet(context, ref, l.id),
+        ),
+        HeaderChip(
+          icon: AppIcons.compare,
+          fill: isComparing ? 1 : 0,
+          color: isComparing ? Tokens.petrol : Tokens.ink,
+          semanticLabel: loc.compareTitle,
+          onTap: () {
+            final ok = ref.read(compareProvider.notifier).toggle(l);
+            if (!ok) {
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(SnackBar(content: Text(loc.compareFull)));
+            }
+          },
+        ),
+        HeaderChip(
+          icon: AppIcons.favourite,
+          fill: isFav ? 1 : 0,
+          color: isFav ? Tokens.flag : Tokens.ink,
+          semanticLabel: loc.save,
+          onTap: () => ref.read(favouritesProvider.notifier).toggle(l.id),
+        ),
+      ],
     );
   }
 

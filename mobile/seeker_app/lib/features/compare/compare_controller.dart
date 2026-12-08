@@ -27,11 +27,11 @@ class CompareController extends Notifier<List<Listing>> {
     return true;
   }
 
-  void remove(String id) =>
-      state = state.where((l) => l.id != id).toList();
+  void remove(String id) => state = state.where((l) => l.id != id).toList();
 
   void clear() => state = const [];
 }
 
-final compareProvider =
-    NotifierProvider<CompareController, List<Listing>>(CompareController.new);
+final compareProvider = NotifierProvider<CompareController, List<Listing>>(
+  CompareController.new,
+);

@@ -11,6 +11,7 @@ import '../../core/format.dart';
 import '../../shared/widgets/notification_bell.dart';
 import '../../shared/widgets/segment_tabs.dart';
 import '../../shared/widgets/states.dart';
+import '../../shared/widgets/sub_page_header.dart';
 import '../../shared/widgets/ui.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_icons.dart';
@@ -44,18 +45,18 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
     final async = ref.watch(boardProvider(track));
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        title: Text(tracks.length > 1 ? 'خط الصفقات' : (track == 'SALE' ? 'خط المبيعات' : 'خط الإيجار')),
+      appBar: SubPageHeader(
+        title: tracks.length > 1 ? 'خط الصفقات' : (track == 'SALE' ? 'خط المبيعات' : 'خط الإيجار'),
         actions: [
-          IconButton(
+          HeaderAction(
             tooltip: 'طلبات التحويل',
-            icon: const Icon(AppIcons.transfer),
+            icon: AppIcons.transfer,
             onPressed: () => context.push(TransfersScreen.path),
           ),
           if (user?.isManager == true)
-            IconButton(
+            HeaderAction(
               tooltip: 'إعدادات المراحل',
-              icon: const Icon(AppIcons.settings),
+              icon: AppIcons.settings,
               onPressed: () => context.push(PipelineSettingsScreen.path, extra: track),
             ),
           const NotificationBell(),

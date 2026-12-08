@@ -32,6 +32,10 @@ class AppSizes {
   static const double statIconBox = 34;
   static const double statValue = 26;
 
+  // Page header (SubPageHeader): one height for every page, title-only or title + subtitle.
+  static const double headerHeight = 60;
+  static const double headerChip = 40;
+
   static const double slaBar = 4;
   static const double freshBar = 4;
   static const double sheetMaxHeightFactor = 0.9;

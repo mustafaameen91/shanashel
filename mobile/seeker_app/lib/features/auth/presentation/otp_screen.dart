@@ -4,12 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/format/fmt.dart';
 import '../../../core/l10n/l10n.dart';
-import '../../../shared/widgets/glass.dart';
-import '../../../theme/app_icons.dart';
 import '../../../theme/app_text.dart';
 import '../../../theme/tokens.g.dart';
 import '../controller/auth_controller.dart';
 import '../data/auth_repository.dart';
+import '../../../shared/widgets/sub_page_header.dart';
 
 /// Arguments passed to the OTP screen via GoRouter `extra`.
 typedef OtpArgs = ({String phone, String? devCode});
@@ -93,7 +92,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
         bottom: false,
         child: Column(
           children: [
-            _TopBar(title: l.otpTitle),
+            SubPageHeader(title: l.otpTitle),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(
@@ -190,44 +189,6 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.title});
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Tokens.sLg,
-        Tokens.sSm,
-        Tokens.sLg,
-        Tokens.sSm,
-      ),
-      child: Row(
-        children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => Navigator.of(context).maybePop(),
-            child: const GlassSurface(
-              circle: true,
-              padding: EdgeInsets.all(Tokens.sMd),
-              child: Icon(AppIcons.back, size: 22, color: Tokens.ink),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: AppText.title,
-            ),
-          ),
-          const SizedBox(width: 46),
-        ],
       ),
     );
   }

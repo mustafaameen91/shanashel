@@ -9,6 +9,7 @@ import '../../shared/widgets/notification_bell.dart';
 import '../../shared/widgets/segment_tabs.dart';
 import '../../shared/widgets/sheets.dart';
 import '../../shared/widgets/states.dart';
+import '../../shared/widgets/sub_page_header.dart';
 import '../../shared/widgets/ui.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_icons.dart';
@@ -49,7 +50,7 @@ class _ViewingsScreenState extends ConsumerState<ViewingsScreen> {
     int count(String b) => all.where((v) => _bucket(v) == b).length;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: const Text('المعاينات'), actions: const [NotificationBell()]),
+      appBar: const SubPageHeader(title: 'المعاينات', actions: [NotificationBell()]),
       body: Column(
         children: [
           SegmentTabs(

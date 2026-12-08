@@ -9,6 +9,7 @@ import '../../shared/widgets/notification_bell.dart';
 import '../../shared/widgets/sheets.dart';
 import '../../shared/widgets/stat_tile.dart';
 import '../../shared/widgets/states.dart';
+import '../../shared/widgets/sub_page_header.dart';
 import '../../shared/widgets/ui.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_icons.dart';
@@ -37,18 +38,9 @@ class DashboardScreen extends ConsumerWidget {
     void tab(int i) => ref.read(homeTabProvider.notifier).state = i;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('مرحباً${user?.name != null ? '، ${user!.name}' : ''}', style: AppText.title),
-            Text(
-              user?.isManager == true ? 'بيانات الفريق كاملة' : 'طلباتك ومتابعاتك',
-              style: AppText.caption,
-            ),
-          ],
-        ),
-        toolbarHeight: kToolbarHeight + Tokens.sMd,
+      appBar: SubPageHeader(
+        title: 'مرحباً${user?.name != null ? '، ${user!.name}' : ''}',
+        subtitle: user?.isManager == true ? 'بيانات الفريق كاملة' : 'طلباتك ومتابعاتك',
         actions: const [NotificationBell()],
       ),
       body: RefreshIndicator(
