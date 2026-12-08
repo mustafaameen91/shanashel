@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -19,8 +20,14 @@ final initialLoggedInProvider = Provider<bool>((_) => false);
 
 final routerProvider = Provider<GoRouter>((ref) {
   final bootLoggedIn = ref.read(initialLoggedInProvider);
+  // Re-run the redirect whenever auth changes (sign-in, sign-out, /me resolved),
+  // so a successful login moves straight to home without restarting the app.
+  final authChanges = ValueNotifier<int>(0);
+  ref.listen(authProvider, (_, _) => authChanges.value++);
+  ref.onDispose(authChanges.dispose);
   return GoRouter(
     initialLocation: bootLoggedIn ? HomeScreen.path : LoginScreen.path,
+    refreshListenable: authChanges,
     redirect: (context, state) {
       final auth = ref.read(authProvider);
       if (auth.isLoading) return null; // wait for /me to resolve
