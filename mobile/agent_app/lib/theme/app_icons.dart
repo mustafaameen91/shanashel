@@ -38,6 +38,33 @@ class AppIcons {
   static const won = Symbols.emoji_events;
   static const lost = Symbols.cancel;
   static const note = Symbols.sticky_note_2;
+  static const refresh = Symbols.refresh;
+  static const transfer = Symbols.swap_horiz;
+  static const followup = Symbols.event_upcoming;
+  static const clients = Symbols.group;
+  static const viewing = Symbols.door_open;
+  static const listing = Symbols.home_work;
+  static const lock = Symbols.lock;
+  static const done = Symbols.task_alt;
+  static const undo = Symbols.undo;
+  static const logout = Symbols.logout;
+  static const more = Symbols.more_horiz;
+  static const leads = Symbols.inbox;
+  static const meeting = Symbols.handshake;
+  static const other = Symbols.more_horiz;
+  static const system = Symbols.settings_suggest;
+  static const stage = Symbols.trending_flat;
+  static const money = Symbols.payments;
+  static const alert = Symbols.warning;
+  static const sale = Symbols.receipt_long;
+  static const tag = Symbols.label;
+  static const markRead = Symbols.done_all;
+  static const sla = Symbols.timer;
+  static const close = Symbols.close;
+  static const auto = Symbols.autorenew;
+  static const source = Symbols.input;
+  static const reschedule = Symbols.event_repeat;
+  static const forward = Symbols.arrow_forward; // mirrors to point left (towards end) in RTL
 
   // Contact channels (BUILD-DOC 6.3)
   static const call = Symbols.call;

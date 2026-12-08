@@ -38,3 +38,22 @@ String pricePerAreaField(AppLocalizations l, AreaUnit unit) =>
 /// Converts a per-m² price to the chosen [unit] and formats it, bidi-isolated.
 String perAreaPrice(num perSquareMetre, AreaUnit unit) =>
     Fmt.number(unit.convertPerArea(perSquareMetre).round());
+
+/// Short price for compact cards, e.g. "1.1 مليار د.ع" / "180 مليون د.ع" /
+/// "$250K". Full figures stay on the detail page. Number bidi-isolated.
+String compactPriceLabel(AppLocalizations l, num amount, String currency) {
+  final cur = currency.toUpperCase() == 'USD' ? l.currencyUsd : l.currencyIqd;
+  String trim(num v) {
+    final s = v.toStringAsFixed(v >= 100 ? 0 : 1);
+    return s.endsWith('.0') ? s.substring(0, s.length - 2) : s;
+  }
+
+  final (value, unit) = amount >= 1e9
+      ? (amount / 1e9, l.unitBillion)
+      : amount >= 1e6
+      ? (amount / 1e6, l.unitMillion)
+      : amount >= 1e4
+      ? (amount / 1e3, l.unitThousand)
+      : (amount, '');
+  return [Fmt.iso(trim(value)), if (unit.isNotEmpty) unit, cur].join(' ');
+}

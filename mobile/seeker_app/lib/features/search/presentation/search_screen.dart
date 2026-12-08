@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/contact.dart';
+import '../../../core/format/fmt.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../features/listing_detail/presentation/listing_detail_screen.dart';
 import '../../../shared/models/listing.dart';
@@ -11,13 +11,14 @@ import '../../../shared/widgets/glass.dart';
 import '../../../shared/widgets/listing_card.dart';
 import '../../../shared/widgets/section_header.dart';
 import '../../../shared/widgets/skeleton.dart';
+import '../../../theme/app_gradients.dart';
 import '../../../theme/app_icons.dart';
 import '../../../theme/app_text.dart';
 import '../../../theme/tokens.g.dart';
 import '../../compare/compare_bar.dart';
 import '../../compare/compare_controller.dart';
 import '../../consent/consent_gate.dart';
-import '../../enquiries/controller/enquiries_controller.dart';
+import '../../enquiries/contact_listing.dart';
 import '../../enquiries/domain/enquiry.dart';
 import '../../home/banner_carousel.dart';
 import '../../notifications/controller/notifications_controller.dart';
@@ -43,10 +44,7 @@ class SearchScreen extends ConsumerWidget {
     final listingsAsync = ref.watch(searchControllerProvider);
     final controller = ref.read(searchControllerProvider.notifier);
     final favouriteIds = ref.watch(favouritesProvider);
-    final comparingIds = ref
-        .watch(compareProvider)
-        .map((e) => e.id)
-        .toSet();
+    final comparingIds = ref.watch(compareProvider).map((e) => e.id).toSet();
     final unread = ref.watch(unreadNotificationsProvider);
     final filterCount = ref.watch(searchFiltersProvider).activeCount;
 
@@ -57,63 +55,64 @@ class SearchScreen extends ConsumerWidget {
           children: [
             Column(
               children: [
-            const ConsentGate(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Tokens.sLg,
-                Tokens.sMd,
-                Tokens.sLg,
-                Tokens.sMd,
-              ),
-              child: GreetingBar(
-                unreadCount: unread,
-                onNotifications: () => context.push(NotificationsScreen.path),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Tokens.sLg),
-              child: _SearchRow(
-                onSearch: controller.setKeyword,
-                onFilter: () => context.push(FiltersScreen.path),
-                filterCount: filterCount,
-              ),
-            ),
-            const SizedBox(height: Tokens.sMd),
-            CategorySelector(
-              selectedType: controller.selectedCategory,
-              onSelected: controller.setCategory,
-            ),
-            const BannerCarousel(),
-            const SizedBox(height: Tokens.sSm),
-            Expanded(
-              child: listingsAsync.when(
-                data: (listings) => _ResultsList(
-                  listings: listings,
-                  favouriteIds: favouriteIds,
-                  comparingIds: comparingIds,
-                  onRefresh: controller.refresh,
-                  onResetCategory: () => controller.setCategory(null),
-                  onOpen: (listing) => context.push(
-                    '${ListingDetailScreen.path}/${listing.id}',
-                    extra: listing,
+                const ConsentGate(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Tokens.sLg,
+                    Tokens.sSm,
+                    Tokens.sLg,
+                    Tokens.sMd,
                   ),
-                  onToggleFavourite: (id) =>
-                      ref.read(favouritesProvider.notifier).toggle(id),
-                  onToggleCompare: (listing) =>
-                      _toggleCompare(context, ref, listing),
-                  onContact: (id, channel) =>
-                      _contact(context, ref, id, channel),
+                  child: GreetingBar(
+                    unreadCount: unread,
+                    onNotifications: () =>
+                        context.push(NotificationsScreen.path),
+                  ),
                 ),
-                loading: () => const _LoadingList(),
-                error: (e, _) => EmptyState(
-                  icon: AppIcons.error,
-                  title: context.l10n.loadErrorTitle,
-                  message: context.l10n.loadErrorMsg,
-                  actionLabel: context.l10n.retry,
-                  onAction: controller.refresh,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Tokens.sLg),
+                  child: _SearchRow(
+                    onSearch: controller.setKeyword,
+                    onFilter: () => context.push(FiltersScreen.path),
+                    filterCount: filterCount,
+                  ),
                 ),
-              ),
-            ),
+                const SizedBox(height: Tokens.sMd),
+                CategorySelector(
+                  selectedType: controller.selectedCategory,
+                  onSelected: controller.setCategory,
+                ),
+                const BannerCarousel(),
+                const SizedBox(height: Tokens.sSm),
+                Expanded(
+                  child: listingsAsync.when(
+                    data: (listings) => _ResultsList(
+                      listings: listings,
+                      favouriteIds: favouriteIds,
+                      comparingIds: comparingIds,
+                      onRefresh: controller.refresh,
+                      onResetCategory: () => controller.setCategory(null),
+                      onOpen: (listing) => context.push(
+                        '${ListingDetailScreen.path}/${listing.id}',
+                        extra: listing,
+                      ),
+                      onToggleFavourite: (id) =>
+                          ref.read(favouritesProvider.notifier).toggle(id),
+                      onToggleCompare: (listing) =>
+                          _toggleCompare(context, ref, listing),
+                      onContact: (id, channel) =>
+                          _contact(context, ref, id, channel),
+                    ),
+                    loading: () => const _LoadingList(),
+                    error: (e, _) => EmptyState(
+                      icon: AppIcons.error,
+                      title: context.l10n.loadErrorTitle,
+                      message: context.l10n.loadErrorMsg,
+                      actionLabel: context.l10n.retry,
+                      onAction: controller.refresh,
+                    ),
+                  ),
+                ),
               ],
             ),
             const PositionedDirectional(
@@ -137,19 +136,13 @@ class SearchScreen extends ConsumerWidget {
     }
   }
 
+  // Records the lead, then dials the number the API returns for this listing.
   void _contact(
     BuildContext context,
     WidgetRef ref,
     String id,
     EnquiryChannel channel,
-  ) {
-    ref.read(enquiriesProvider.notifier).add(listingId: id, channel: channel);
-    if (channel == EnquiryChannel.call) {
-      Contact.call(context);
-    } else {
-      Contact.whatsapp(context);
-    }
-  }
+  ) => contactListing(context, ref, id, channel);
 }
 
 class _SearchRow extends StatelessWidget {
@@ -163,7 +156,7 @@ class _SearchRow extends StatelessWidget {
   final VoidCallback onFilter;
   final int filterCount;
 
-  static const double _height = 56;
+  static const double _height = 48;
 
   @override
   Widget build(BuildContext context) {
@@ -175,7 +168,7 @@ class _SearchRow extends StatelessWidget {
         child: Row(
           children: [
             const SizedBox(width: Tokens.sLg),
-            const Icon(AppIcons.search, color: Tokens.slate),
+            const Icon(AppIcons.search, size: 20, color: Tokens.slate),
             const SizedBox(width: Tokens.sSm),
             Expanded(
               child: TextField(
@@ -201,19 +194,25 @@ class _SearchRow extends StatelessWidget {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  Material(
-                    color: Tokens.petrol,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: onFilter,
-                      child: const SizedBox(
-                        width: _height - Tokens.sSm,
-                        height: _height - Tokens.sSm,
-                        child: Icon(
-                          AppIcons.filter,
-                          color: Colors.white,
-                          size: 22,
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: AppGradients.primary,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Material(
+                      type: MaterialType.transparency,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: onFilter,
+                        child: const SizedBox(
+                          width: _height - Tokens.sSm,
+                          height: _height - Tokens.sSm,
+                          child: Icon(
+                            AppIcons.filter,
+                            color: Colors.white,
+                            size: 20,
+                          ),
                         ),
                       ),
                     ),
@@ -264,7 +263,8 @@ class _RecommendedRail extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final recommended = ref.watch(recommendedProvider).asData?.value ?? const [];
+    final recommended =
+        ref.watch(recommendedProvider).asData?.value ?? const [];
     if (recommended.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: Tokens.sMd),
@@ -326,7 +326,7 @@ class _ResultsList extends StatelessWidget {
           96,
         ),
         itemCount: listings.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(height: Tokens.sLg),
+        separatorBuilder: (_, _) => const SizedBox(height: Tokens.sXs),
         itemBuilder: (context, i) {
           if (i == 0) {
             return Column(
@@ -337,7 +337,7 @@ class _ResultsList extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: Tokens.sSm),
                   child: SectionHeader(
                     title: context.l10n.featuredTitle,
-                    actionLabel: context.l10n.viewAll,
+                    trailing: Fmt.number(listings.length),
                   ),
                 ),
               ],
@@ -397,20 +397,19 @@ class _SkeletonCard extends StatelessWidget {
         Transform.translate(
           offset: const Offset(0, -Tokens.s2xl),
           child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: Tokens.sMd),
-            padding: const EdgeInsets.all(Tokens.sLg),
+            padding: const EdgeInsets.all(Tokens.sMd + 2),
             decoration: BoxDecoration(
               color: Tokens.surface,
-              borderRadius: BorderRadius.circular(Tokens.radiusM),
+              borderRadius: BorderRadius.circular(Tokens.radiusL),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: const [
-                SkeletonBox(width: 180, height: 18),
+                SkeletonBox(width: 180, height: 16),
                 SizedBox(height: Tokens.sSm),
-                SkeletonBox(width: 120, height: 24),
+                SkeletonBox(width: 120, height: 18),
                 SizedBox(height: Tokens.sMd),
-                SkeletonBox(width: 240, height: 28),
+                SkeletonBox(width: 220, height: 22),
               ],
             ),
           ),

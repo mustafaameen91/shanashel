@@ -1,67 +1,89 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../core/auth.dart';
+import '../../core/errors.dart';
+import '../../core/format.dart';
+import '../../shared/widgets/notification_bell.dart';
+import '../../shared/widgets/segment_tabs.dart';
+import '../../shared/widgets/sheets.dart';
+import '../../shared/widgets/states.dart';
+import '../../shared/widgets/ui.dart';
+import '../../theme/app_colors.dart';
 import '../../theme/app_icons.dart';
+import '../../theme/app_sizes.dart';
 import '../../theme/app_text.dart';
 import '../../theme/tokens.g.dart';
+import '../clients/client_screen.dart';
+import '../whatsapp/whatsapp.dart';
 import 'viewing.dart';
 import 'viewings_controller.dart';
 
+/// Viewings agenda: today / upcoming / past, with the full status workflow.
 class ViewingsScreen extends ConsumerStatefulWidget {
   const ViewingsScreen({super.key});
-
   @override
   ConsumerState<ViewingsScreen> createState() => _ViewingsScreenState();
 }
 
 class _ViewingsScreenState extends ConsumerState<ViewingsScreen> {
-  String _filter = 'all'; // all | pending | active | done
+  String _tab = 'today';
 
-  bool _matches(Viewing v) => switch (_filter) {
-    'pending' => v.isPending,
-    'active' => v.isActive && !v.isPending,
-    'done' => v.isTerminal,
-    _ => true,
-  };
+  static String _bucket(Viewing v) {
+    final now = DateTime.now();
+    final start = DateTime(now.year, now.month, now.day).millisecondsSinceEpoch;
+    final end = start + const Duration(days: 1).inMilliseconds;
+    final t = v.requestedAtMillis;
+    if (t >= start && t < end) return 'today';
+    if (t >= end && !v.isTerminal) return 'upcoming';
+    if (t < start && v.isActive) return 'today'; // overdue open viewings stay on today's agenda
+    return 'past';
+  }
 
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(viewingsProvider);
+    final all = async.asData?.value ?? const <Viewing>[];
+    final manager = ref.watch(authProvider).asData?.value?.isManager == true;
+    int count(String b) => all.where((v) => _bucket(v) == b).length;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        title: const Text('المعاينات'),
-      ),
+      appBar: AppBar(title: const Text('المعاينات'), actions: const [NotificationBell()]),
       body: Column(
         children: [
-          _FilterBar(
-            value: _filter,
-            onChanged: (f) => setState(() => _filter = f),
+          SegmentTabs(
+            items: [
+              (key: 'today', label: 'اليوم', count: count('today')),
+              (key: 'upcoming', label: 'القادمة', count: count('upcoming')),
+              (key: 'past', label: 'السابقة', count: null),
+            ],
+            value: _tab,
+            onChanged: (t) => setState(() => _tab = t),
           ),
           Expanded(
             child: RefreshIndicator(
-              color: Tokens.petrol,
               onRefresh: () => ref.read(viewingsProvider.notifier).refresh(),
               child: async.when(
-                loading: () => const Center(
-                  child: CircularProgressIndicator(color: Tokens.petrol),
-                ),
-                error: (_, _) => _Error(
-                  onRetry: () => ref.read(viewingsProvider.notifier).refresh(),
-                ),
-                data: (all) {
-                  final list = all.where(_matches).toList();
-                  if (list.isEmpty) return const _Empty();
+                skipLoadingOnRefresh: true,
+                skipLoadingOnReload: true,
+                loading: () => const LoadingView(),
+                error: (e, _) => ErrorView(message: errorText(e), onRetry: () => ref.read(viewingsProvider.notifier).refresh()),
+                data: (_) {
+                  final list = all.where((v) => _bucket(v) == _tab).toList();
+                  if (_tab == 'past') list.sort((a, b) => b.requestedAtMillis.compareTo(a.requestedAtMillis));
+                  if (list.isEmpty) {
+                    return EmptyView(
+                      icon: AppIcons.viewing,
+                      title: switch (_tab) { 'today' => 'لا معاينات اليوم', 'upcoming' => 'لا معاينات قادمة', _ => 'لا معاينات سابقة' },
+                      subtitle: 'تصل طلبات المعاينة من تطبيق الباحثين وتظهر هنا.',
+                    );
+                  }
                   return ListView.separated(
-                    padding: const EdgeInsets.all(Tokens.sLg),
+                    padding: const EdgeInsets.fromLTRB(Tokens.sLg, Tokens.sSm, Tokens.sLg, Tokens.s3xl),
                     itemCount: list.length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(height: Tokens.sMd),
-                    itemBuilder: (_, i) =>
-                        _ViewingCard(key: ValueKey(list[i].id), v: list[i]),
+                    separatorBuilder: (_, _) => const SizedBox(height: Tokens.sMd),
+                    itemBuilder: (_, i) => ViewingCard(key: ValueKey(list[i].id), v: list[i], showAgent: manager),
                   );
                 },
               ),
@@ -73,400 +95,128 @@ class _ViewingsScreenState extends ConsumerState<ViewingsScreen> {
   }
 }
 
-class _FilterBar extends StatelessWidget {
-  const _FilterBar({required this.value, required this.onChanged});
-  final String value;
-  final ValueChanged<String> onChanged;
-
-  static const _opts = [
-    ('all', 'الكل'),
-    ('pending', 'جديدة'),
-    ('active', 'قادمة'),
-    ('done', 'منتهية'),
-  ];
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 50,
-    child: ListView.separated(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: Tokens.sLg),
-      itemCount: _opts.length,
-      separatorBuilder: (_, _) => const SizedBox(width: Tokens.sSm),
-      itemBuilder: (context, i) {
-        final (id, label) = _opts[i];
-        final active = id == value;
-        return Center(
-          child: Material(
-            color: active ? Tokens.petrol : Tokens.surface,
-            borderRadius: BorderRadius.circular(Tokens.radiusFull),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(Tokens.radiusFull),
-              onTap: () => onChanged(id),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 36),
-                padding: const EdgeInsets.symmetric(horizontal: Tokens.sLg),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(Tokens.radiusFull),
-                  border: Border.all(
-                    color: active ? Tokens.petrol : Tokens.line,
-                  ),
-                ),
-                child: Text(
-                  label,
-                  style: AppText.caption.copyWith(
-                    color: active ? Colors.white : Tokens.ink,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    ),
-  );
-}
-
-class _ViewingCard extends ConsumerWidget {
-  const _ViewingCard({super.key, required this.v});
+/// A viewing with its actions (used by the agenda and the client profile).
+class ViewingCard extends ConsumerWidget {
+  const ViewingCard({super.key, required this.v, this.showAgent = false, this.showClient = true});
   final Viewing v;
+  final bool showAgent;
+  final bool showClient;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final meta = viewingStatusMeta(v.status);
-    final toneColor = switch (meta.tone) {
-      'ok' => Tokens.gain,
-      'warn' => Tokens.brass,
-      'flag' => Tokens.flag,
-      'info' => Tokens.petrol,
-      _ => Tokens.slate,
-    };
+    final tone = AppColors.tone(meta.tone);
     final ctrl = ref.read(viewingsProvider.notifier);
-    return Container(
-      padding: const EdgeInsets.all(Tokens.sLg),
-      decoration: BoxDecoration(
-        color: Tokens.surface,
-        borderRadius: BorderRadius.circular(Tokens.radiusM),
-        border: Border.all(
-          color: v.isPending ? Tokens.brass : Tokens.line,
-          width: v.isPending ? 1.5 : 1,
-        ),
-      ),
+    final name = v.clientName ?? 'العميل';
+    return AppCard(
+      borderColor: v.isPending ? AppColors.tint(Tokens.amber, 0.5) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  v.listingTitle,
-                  style: AppText.body.copyWith(fontWeight: FontWeight.w700),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: Tokens.sSm, vertical: Tokens.sXs),
+                decoration: BoxDecoration(color: AppColors.tint(Tokens.petrol, 0.08), borderRadius: BorderRadius.circular(Tokens.radiusM)),
+                child: Column(
+                  children: [
+                    Ltr(Fmt.time(v.requestedAtMillis), style: AppText.body.copyWith(fontWeight: FontWeight.w700, color: Tokens.petrolDeep)),
+                    Ltr(Fmt.date(v.requestedAtMillis).substring(5), style: AppText.caption),
+                  ],
                 ),
               ),
-              _StatusChip(label: meta.label, color: toneColor),
+              const SizedBox(width: Tokens.sMd),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(v.listingTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.body.copyWith(fontWeight: FontWeight.w700)),
+                    Text([v.listingDistrict, v.listingRef].where((s) => s.isNotEmpty).join(' · '), style: AppText.caption),
+                  ],
+                ),
+              ),
+              ToneBadge(meta.label, tone),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            '${v.listingDistrict} · ${v.listingRef}',
-            style: AppText.caption.copyWith(color: Tokens.slate),
-          ),
-          const SizedBox(height: Tokens.sSm),
-          _Line(AppIcons.calendar, _dateTime(v.requestedAtMillis), Tokens.ink),
-          if (v.note != null) _Line(AppIcons.chat, v.note!, Tokens.slate),
-          if (v.agencyNote != null)
-            _Line(AppIcons.note, v.agencyNote!, Tokens.petrol),
-          if (v.outcome != null) _Line(AppIcons.check, v.outcome!, Tokens.gain),
-          if (v.seekerPhone != null) ...[
-            const SizedBox(height: Tokens.sMd),
+          if (showClient) ...[
+            const SizedBox(height: Tokens.sSm),
             Row(
               children: [
+                const Icon(AppIcons.user, size: AppSizes.iconSm, color: Tokens.slate),
+                const SizedBox(width: Tokens.sXs),
                 Expanded(
-                  child: _MiniBtn(
-                    AppIcons.call,
-                    'اتصال',
-                    Tokens.petrol,
-                    () => _launch('tel:${v.seekerPhone}'),
+                  child: InkWell(
+                    onTap: v.clientId == null ? null : () => context.push(ClientScreen.pathFor(v.clientId!)),
+                    child: Text(name, style: AppText.body.copyWith(fontWeight: FontWeight.w600, color: Tokens.petrolDeep)),
                   ),
                 ),
-                const SizedBox(width: Tokens.sSm),
-                Expanded(
-                  child: _MiniBtn(
-                    AppIcons.whatsapp,
-                    'واتساب',
-                    Tokens.gain,
-                    () => _launch(
-                      'https://wa.me/${v.seekerPhone!.replaceAll(RegExp(r'[^0-9]'), '')}',
-                    ),
-                  ),
-                ),
+                if (v.seekerPhone != null) ContactButtons(name: name, phone: v.seekerPhone!, compact: true),
               ],
             ),
           ],
+          if (showAgent) IconLine(AppIcons.assign, v.assignedAgentName ?? 'غير مُسندة'),
+          if (v.note != null && v.note!.isNotEmpty) IconLine(AppIcons.chat, 'ملاحظة العميل: ${v.note}', maxLines: 3),
+          if (v.agencyNote != null && v.agencyNote!.isNotEmpty) IconLine(AppIcons.note, 'ملاحظتنا: ${v.agencyNote}', color: Tokens.petrol, maxLines: 3),
+          if (v.outcome != null && v.outcome!.isNotEmpty) IconLine(AppIcons.done, 'النتيجة: ${v.outcome}', color: Tokens.gain, maxLines: 3),
           if (!v.isTerminal) ...[
-            const Divider(height: Tokens.sLg * 1.4, color: Tokens.line),
-            _actions(context, ctrl),
+            const SizedBox(height: Tokens.sMd),
+            Wrap(
+              spacing: Tokens.sSm,
+              runSpacing: Tokens.sSm,
+              children: [
+                if (v.status != 'confirmed')
+                  SoftButton(
+                    label: 'تأكيد',
+                    icon: AppIcons.check,
+                    color: Tokens.gain,
+                    onPressed: () => guarded(context, () => ctrl.confirm(v.id), success: 'تأكّدت المعاينة'),
+                  ),
+                if (v.status == 'confirmed') ...[
+                  SoftButton(
+                    label: 'تمّت',
+                    icon: AppIcons.done,
+                    color: Tokens.gain,
+                    onPressed: () async {
+                      final o = await askText(context, title: 'نتيجة المعاينة', label: 'ماذا حدث؟', subtitle: 'تُسجَّل في سجل العميل.', minLength: 3, maxLength: 1000);
+                      if (o != null && context.mounted) await guarded(context, () => ctrl.complete(v.id, o), success: 'سُجّلت النتيجة');
+                    },
+                  ),
+                  SoftButton(
+                    label: 'لم يحضر',
+                    icon: AppIcons.lost,
+                    color: Tokens.flag,
+                    onPressed: () async {
+                      if (await confirmAction(context, title: 'لم يحضر العميل؟', message: 'تُسجَّل المعاينة كـ «لم يحضر».', danger: true) && context.mounted) {
+                        await guarded(context, () => ctrl.noShow(v.id), success: 'سُجّل عدم الحضور');
+                      }
+                    },
+                  ),
+                ],
+                SoftButton(
+                  label: 'تغيير الموعد',
+                  icon: AppIcons.reschedule,
+                  onPressed: () async {
+                    final when = await pickDateTime(context, initial: DateTime.fromMillisecondsSinceEpoch(v.requestedAtMillis));
+                    if (when == null || !context.mounted) return;
+                    final note = await askText(context, title: 'ملاحظة للعميل', label: 'سبب تغيير الموعد', minLength: 3, maxLength: 500, confirmLabel: 'تغيير الموعد');
+                    if (note != null && context.mounted) await guarded(context, () => ctrl.reschedule(v.id, when, note), success: 'تغيّر الموعد');
+                  },
+                ),
+                if (v.status != 'confirmed')
+                  SoftButton(
+                    label: 'رفض',
+                    icon: AppIcons.close,
+                    color: Tokens.flag,
+                    onPressed: () async {
+                      final r = await askText(context, title: 'رفض طلب المعاينة', label: 'السبب (يظهر للعميل)', minLength: 3, maxLength: 500, danger: true, confirmLabel: 'رفض');
+                      if (r != null && context.mounted) await guarded(context, () => ctrl.reject(v.id, r), success: 'رُفض الطلب');
+                    },
+                  ),
+              ],
+            ),
           ],
         ],
       ),
     );
   }
-
-  Widget _actions(BuildContext context, ViewingsController ctrl) {
-    final buttons = <Widget>[];
-    if (v.isPending) {
-      buttons.add(
-        _act('تأكيد', AppIcons.check, Tokens.gain, () => ctrl.confirm(v.id)),
-      );
-    } else {
-      buttons.add(
-        _act(
-          'تم الحضور',
-          AppIcons.check,
-          Tokens.gain,
-          () => _completeDialog(context, ctrl),
-        ),
-      );
-      buttons.add(
-        _act('لم يحضر', AppIcons.error, Tokens.flag, () => ctrl.noShow(v.id)),
-      );
-    }
-    buttons.add(
-      _act(
-        'إعادة جدولة',
-        AppIcons.calendar,
-        Tokens.petrol,
-        () => _rescheduleFlow(context, ctrl),
-      ),
-    );
-    if (v.isPending) {
-      buttons.add(
-        _act(
-          'رفض',
-          AppIcons.delete,
-          Tokens.flag,
-          () => _rejectDialog(context, ctrl),
-        ),
-      );
-    }
-    return Wrap(spacing: Tokens.sSm, runSpacing: Tokens.sSm, children: buttons);
-  }
-
-  Widget _act(String label, IconData icon, Color color, VoidCallback onTap) =>
-      OutlinedButton.icon(
-        onPressed: () {
-          HapticFeedback.selectionClick();
-          onTap();
-        },
-        icon: Icon(icon, size: 16, color: color),
-        label: Text(label, style: TextStyle(color: color)),
-        style: OutlinedButton.styleFrom(
-          side: BorderSide(color: color.withValues(alpha: 0.4)),
-          minimumSize: const Size(0, 40),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Tokens.radiusFull),
-          ),
-        ),
-      );
-
-  Future<void> _rescheduleFlow(
-    BuildContext context,
-    ViewingsController ctrl,
-  ) async {
-    final when = await _pickDateTime(context, v.requestedAtMillis);
-    if (when == null) return;
-    await ctrl.reschedule(v.id, when, null);
-  }
-
-  Future<void> _rejectDialog(
-    BuildContext context,
-    ViewingsController ctrl,
-  ) async {
-    final note = await _noteDialog(context, 'سبب الرفض (اختياري)');
-    if (note == null) return; // cancelled
-    await ctrl.reject(v.id, note.isEmpty ? null : note);
-  }
-
-  Future<void> _completeDialog(
-    BuildContext context,
-    ViewingsController ctrl,
-  ) async {
-    final note = await _noteDialog(context, 'نتيجة المعاينة (اختياري)');
-    if (note == null) return;
-    await ctrl.complete(v.id, note.isEmpty ? null : note);
-  }
-
-  Future<void> _launch(String uri) =>
-      launchUrl(Uri.parse(uri), mode: LaunchMode.externalApplication);
-
-  String _dateTime(int ms) {
-    final d = DateTime.fromMillisecondsSinceEpoch(ms);
-    final hh = d.hour.toString().padLeft(2, '0');
-    final mm = d.minute.toString().padLeft(2, '0');
-    return '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')} · $hh:$mm';
-  }
-}
-
-Future<DateTime?> _pickDateTime(BuildContext context, int initialMs) async {
-  final init = DateTime.fromMillisecondsSinceEpoch(initialMs);
-  final date = await showDatePicker(
-    context: context,
-    initialDate: init.isBefore(DateTime.now()) ? DateTime.now() : init,
-    firstDate: DateTime.now(),
-    lastDate: DateTime.now().add(const Duration(days: 180)),
-  );
-  if (date == null || !context.mounted) return null;
-  final time = await showTimePicker(
-    context: context,
-    initialTime: TimeOfDay.fromDateTime(init),
-  );
-  if (time == null) return null;
-  return DateTime(date.year, date.month, date.day, time.hour, time.minute);
-}
-
-Future<String?> _noteDialog(BuildContext context, String hint) {
-  final ctrl = TextEditingController();
-  return showDialog<String>(
-    context: context,
-    builder: (dctx) => AlertDialog(
-      backgroundColor: Colors.transparent,
-      content: TextField(
-        controller: ctrl,
-        textDirection: TextDirection.rtl,
-        minLines: 1,
-        maxLines: 3,
-        decoration: InputDecoration(hintText: hint),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dctx),
-          child: const Text('إلغاء'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(dctx, ctrl.text.trim()),
-          child: const Text('حفظ'),
-        ),
-      ],
-    ),
-  );
-}
-
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.label, required this.color});
-  final String label;
-  final Color color;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: Tokens.sSm, vertical: 2),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(Tokens.radiusFull),
-    ),
-    child: Text(
-      label,
-      style: AppText.micro.copyWith(color: color, fontWeight: FontWeight.w700),
-    ),
-  );
-}
-
-class _Line extends StatelessWidget {
-  const _Line(this.icon, this.text, this.color);
-  final IconData icon;
-  final String text;
-  final Color color;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 4),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 15, color: color),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(text, style: AppText.caption.copyWith(color: color)),
-        ),
-      ],
-    ),
-  );
-}
-
-class _MiniBtn extends StatelessWidget {
-  const _MiniBtn(this.icon, this.label, this.color, this.onTap);
-  final IconData icon;
-  final String label;
-  final Color color;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => Material(
-    color: color,
-    borderRadius: BorderRadius.circular(Tokens.radiusFull),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(Tokens.radiusFull),
-      onTap: onTap,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 42),
-        alignment: Alignment.center,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 16, color: Colors.white),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: AppText.caption.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _Empty extends StatelessWidget {
-  const _Empty();
-  @override
-  Widget build(BuildContext context) => ListView(
-    children: [
-      const SizedBox(height: 140),
-      const Icon(AppIcons.calendar, size: 54, color: Tokens.slate),
-      const SizedBox(height: Tokens.sLg),
-      Center(child: Text('لا توجد معاينات', style: AppText.title)),
-      const SizedBox(height: Tokens.sSm),
-      Center(
-        child: Text(
-          'عندما يطلب مشترٍ معاينة لأحد عقاراتكم ستظهر هنا',
-          style: AppText.caption.copyWith(color: Tokens.slate),
-          textAlign: TextAlign.center,
-        ),
-      ),
-    ],
-  );
-}
-
-class _Error extends StatelessWidget {
-  const _Error({required this.onRetry});
-  final VoidCallback onRetry;
-  @override
-  Widget build(BuildContext context) => ListView(
-    children: [
-      const SizedBox(height: 140),
-      const Icon(AppIcons.error, size: 54, color: Tokens.slate),
-      const SizedBox(height: Tokens.sLg),
-      Center(child: Text('تعذّر تحميل المعاينات', style: AppText.title)),
-      const SizedBox(height: Tokens.sLg),
-      Center(
-        child: FilledButton(
-          onPressed: onRetry,
-          child: const Text('إعادة المحاولة'),
-        ),
-      ),
-    ],
-  );
 }

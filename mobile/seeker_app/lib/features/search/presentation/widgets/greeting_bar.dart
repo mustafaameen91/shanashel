@@ -21,9 +21,9 @@ class GreetingBar extends StatelessWidget {
     return Row(
       children: [
         CircleAvatar(
-          radius: 24,
+          radius: 20,
           backgroundColor: Tokens.petrol.withValues(alpha: 0.10),
-          child: const Icon(AppIcons.user, size: 24, color: Tokens.petrol),
+          child: const Icon(AppIcons.user, size: 20, color: Tokens.petrol),
         ),
         const SizedBox(width: Tokens.sMd),
         Expanded(
@@ -68,8 +68,8 @@ class _IconCircle extends StatelessWidget {
         children: [
           GlassSurface(
             circle: true,
-            padding: const EdgeInsets.all(Tokens.sMd),
-            child: Icon(icon, size: 22, color: Tokens.ink),
+            padding: const EdgeInsets.all(Tokens.sSm + 2),
+            child: Icon(icon, size: 20, color: Tokens.ink),
           ),
           if (badge > 0)
             PositionedDirectional(

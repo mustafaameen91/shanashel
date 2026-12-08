@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/api.dart';
+import '../../core/errors.dart';
 import '../../core/taxonomy.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/app_text.dart';
@@ -94,8 +95,8 @@ class _ListingFormScreenState extends ConsumerState<ListingFormScreen> {
           .read(myListingsProvider.notifier)
           .uploadPhoto(File(shot.path));
       setState(() => _images.add(url));
-    } on ApiException {
-      _snack('تعذّر رفع الصورة');
+    } on ApiException catch (e) {
+      _snack(errorText(e));
     } finally {
       if (mounted) setState(() => _uploading = false);
     }
@@ -133,8 +134,8 @@ class _ListingFormScreenState extends ConsumerState<ListingFormScreen> {
       if (!mounted) return;
       _snack('تم الحفظ');
       context.pop();
-    } on ApiException {
-      _snack('تعذّر الحفظ');
+    } on ApiException catch (e) {
+      _snack(errorText(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

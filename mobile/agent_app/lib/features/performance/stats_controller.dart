@@ -12,6 +12,8 @@ class AgencyStats {
     required this.verifiedListings,
     required this.needsVerification,
     required this.staleListings,
+    this.overdueSlaLeads = 0,
+    this.overdueFollowups = 0,
   });
 
   final int leadsToday;
@@ -21,6 +23,8 @@ class AgencyStats {
   final int verifiedListings;
   final int needsVerification;
   final int staleListings;
+  final int overdueSlaLeads;
+  final int overdueFollowups;
 
   factory AgencyStats.fromJson(Map<String, dynamic> j) => AgencyStats(
     leadsToday: j['leadsToday'] as int,
@@ -30,6 +34,8 @@ class AgencyStats {
     verifiedListings: j['verifiedListings'] as int,
     needsVerification: j['needsVerification'] as int,
     staleListings: j['staleListings'] as int? ?? 0,
+    overdueSlaLeads: j['overdueSlaLeads'] as int? ?? 0,
+    overdueFollowups: j['overdueFollowups'] as int? ?? 0,
   );
 }
 
@@ -55,10 +61,7 @@ class StatsController extends AsyncNotifier<AgencyStats> {
     return AgencyStats.fromJson(data as Map<String, dynamic>);
   }
 
-  Future<void> refresh() async {
-    state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() => build());
-  }
+  Future<void> refresh() async => state = await AsyncValue.guard(build);
 }
 
 final statsProvider = AsyncNotifierProvider<StatsController, AgencyStats>(

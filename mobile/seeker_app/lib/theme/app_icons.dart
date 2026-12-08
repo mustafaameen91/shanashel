@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 /// The single place the icon set is chosen. Screens reference semantic names
@@ -94,4 +95,26 @@ class AppIcons {
   static const catVilla = Symbols.villa;
   static const catLand = Symbols.crop_landscape;
   static const catShop = Symbols.storefront;
+
+  static const agencyStore = Symbols.storefront;
+  static const viewing = Symbols.event_available;
+  static const ticket = Symbols.support_agent;
+
+  /// Amenity icon from the dashboard's Lucide name (Feature.icon); unknown
+  /// names fall back to a neutral check.
+  static IconData feature(String? lucide) => switch (lucide) {
+    'Car' => Symbols.directions_car,
+    'ArrowUpDown' => Symbols.elevator,
+    'Zap' => Symbols.bolt,
+    'Trees' => Symbols.park,
+    'Waves' => Symbols.pool,
+    'AirVent' => Symbols.ac_unit,
+    'ShieldCheck' => Symbols.security,
+    'CookingPot' => Symbols.skillet,
+    'Wifi' => Symbols.wifi,
+    'Sun' => Symbols.balcony,
+    'Sofa' => Symbols.chair,
+    'Dumbbell' => Symbols.fitness_center,
+    _ => Symbols.check_circle,
+  };
 }

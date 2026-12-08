@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../theme/tokens.g.dart';
 
-/// A reusable frosted-glass surface: backdrop blur + a light translucent tint +
-/// a hairline edge. Use for chips, buttons, and overlays that sit on photos
+/// A reusable frosted surface: backdrop blur + a mostly-white tint + a hairline
+/// edge. Reads as a white control on the mint canvas and stays legible on photos. Use for chips, buttons, and overlays that sit on photos
 /// (e.g. the للبيع/للإيجار chip and the favourite heart on a listing card).
 class GlassSurface extends StatelessWidget {
   const GlassSurface({
@@ -14,7 +14,7 @@ class GlassSurface extends StatelessWidget {
     this.circle = false,
     this.borderRadius = Tokens.radiusFull,
     this.padding = EdgeInsets.zero,
-    this.tintAlpha = 0.28,
+    this.tintAlpha = 0.86,
     this.blur = 14,
     this.borderColor,
     this.borderWidth = 1,
@@ -40,7 +40,7 @@ class GlassSurface extends StatelessWidget {
           shape: circle ? BoxShape.circle : BoxShape.rectangle,
           borderRadius: circle ? null : BorderRadius.circular(borderRadius),
           border: Border.all(
-            color: borderColor ?? Colors.white.withValues(alpha: 0.5),
+            color: borderColor ?? Tokens.line.withValues(alpha: 0.7),
             width: borderWidth,
           ),
         ),

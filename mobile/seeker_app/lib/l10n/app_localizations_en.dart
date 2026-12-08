@@ -261,7 +261,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabAmenities => 'Amenities';
 
   @override
-  String get tabPrices => 'Prices';
+  String get tabPrices => 'Price';
 
   @override
   String get tabDetails => 'Details';
@@ -338,7 +338,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get amGarden => 'Garden';
 
   @override
-  String get pricesTitle => 'Prices & market trends';
+  String get pricesTitle => 'Price';
 
   @override
   String get pricesSoon => 'Price and market trend analysis is coming soon';
@@ -1010,4 +1010,102 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inventoryEmpty => 'No units available yet';
+
+  @override
+  String get featuredBadge => 'Featured';
+
+  @override
+  String get contactUnavailable =>
+      'Couldn\'t reach the agency right now. Try again.';
+
+  @override
+  String get notificationsSignInTitle => 'Sign in to see updates';
+
+  @override
+  String get notificationsSignInBody =>
+      'Viewing updates, price drops on saved homes and support replies appear here.';
+
+  @override
+  String get verifiedLabel => 'Verified';
+
+  @override
+  String get tabOverview => 'Overview';
+
+  @override
+  String get tabAgency => 'Agency';
+
+  @override
+  String get agencyTitle => 'Listed by';
+
+  @override
+  String get reserved => 'Reserved';
+
+  @override
+  String priceDropPct(String pct) {
+    return 'Price down $pct%';
+  }
+
+  @override
+  String get statPhotos => 'Photos';
+
+  @override
+  String get fieldPrice => 'Price';
+
+  @override
+  String get fieldPreviousPrice => 'Previous price';
+
+  @override
+  String get fieldPriceDrop => 'Reduced by';
+
+  @override
+  String get fieldPurpose => 'Purpose';
+
+  @override
+  String get fieldDistrict => 'Area';
+
+  @override
+  String agencyListingsCount(String count) {
+    return '$count listings';
+  }
+
+  @override
+  String agencyLicense(String number) {
+    return 'Licence $number';
+  }
+
+  @override
+  String get agencyViewListings => 'View the agency\'s listings';
+
+  @override
+  String get locationApproxNote =>
+      'Exact address is shared by the agency on contact.';
+
+  @override
+  String agencyListingsTitle(String count) {
+    return 'Listings ($count)';
+  }
+
+  @override
+  String get agencyNoListings => 'No listings right now';
+
+  @override
+  String get allListingsTitle => 'All listings';
+
+  @override
+  String get unitBillion => 'bn';
+
+  @override
+  String get unitMillion => 'M';
+
+  @override
+  String get unitThousand => 'K';
+
+  @override
+  String get viewingRescheduleNote => 'Agency\'s proposed time';
+
+  @override
+  String get viewingRejectReason => 'Reason';
+
+  @override
+  String get browseListings => 'Browse listings';
 }

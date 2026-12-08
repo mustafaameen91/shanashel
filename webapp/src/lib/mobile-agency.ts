@@ -323,3 +323,22 @@ export const SENSITIVE = ["titleAr", "descriptionAr", "priceAmount", "priceCurre
 
 /** App role names -> Role for team writes. Legacy "agency_agent" = sales agent. AGENCY_OWNER is never granted here. */
 export const ROLE_IN = { agency_agent: "AGENT", agent: "AGENT", rental_agent: "RENTAL_AGENT", manager: "MANAGER", accountant: "ACCOUNTANT" } as const;
+
+// ── Transfers (mirror app/app/transfers/actions.ts) ───────────────────────
+
+export const transferNote = z.object({ note: z.string().trim().max(1000, "الملاحظة طويلة").optional().transform((v) => v || null) });
+
+/** A PENDING transfer of this agency with what the decision needs. */
+export const loadPendingTransfer = (agencyId: string, transferId: string) =>
+  prisma.dealTransfer.findFirst({
+    where: { id: transferId, agencyId, status: "PENDING" },
+    include: {
+      lead: { select: { id: true, track: true, clientId: true, agentId: true, closedAt: true, client: { select: { name: true } } } },
+      fromUser: { select: { name: true } },
+      toUser: { select: { name: true } },
+    },
+  });
+
+/** Once decided, the managers' "transfer request" notifications are done. */
+export const markTransferRequestRead = (transferId: string) =>
+  prisma.notification.updateMany({ where: { entityType: "transfer", entityId: transferId, type: "DEAL_TRANSFER_REQUEST", isRead: false }, data: { isRead: true } });

@@ -188,7 +188,7 @@ class _Card extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final (label, color) = switch (t.status) {
-      'open' => (l.ticketStatusOpen, Tokens.brass),
+      'open' => (l.ticketStatusOpen, Tokens.amber),
       'in_progress' => (l.ticketStatusInProgress, Tokens.petrol),
       'resolved' => (l.ticketStatusResolved, Tokens.gain),
       _ => (l.ticketStatusClosed, Tokens.slate),

@@ -29,6 +29,11 @@ class Listing {
     required this.images,
     this.priceDropped = false,
     this.previousPrice,
+    this.agency,
+    this.features = const [],
+    this.status = 'available',
+    this.publishedAtMillis,
+    this.priceChangedAtMillis,
   });
 
   final String id;
@@ -53,6 +58,13 @@ class Listing {
   final List<String> images; // detail gallery (includes imageUrl)
   final bool priceDropped; // agency lowered the price recently (Task 15)
   final num? previousPrice; // the old price, when priceDropped is true
+  final ListingAgency? agency; // the agency presenting it (never the owner)
+  final List<ListingFeature> features; // amenities, admin-managed catalogue
+  final String status; // available | reserved
+  final int? publishedAtMillis;
+  final int? priceChangedAtMillis;
+
+  bool get isReserved => status == 'reserved';
 
   factory Listing.fromJson(Map<String, dynamic> j) => Listing(
     id: j['id'] as String,
@@ -77,5 +89,59 @@ class Listing {
     images: (j['images'] as List<dynamic>).cast<String>(),
     priceDropped: (j['priceDropped'] as bool?) ?? false,
     previousPrice: j['previousPrice'] as num?,
+    agency: j['agency'] is Map<String, dynamic>
+        ? ListingAgency.fromJson(j['agency'] as Map<String, dynamic>)
+        : null,
+    features: [
+      for (final f in (j['features'] as List<dynamic>? ?? const []))
+        ListingFeature.fromJson(f as Map<String, dynamic>),
+    ],
+    status: j['status'] as String? ?? 'available',
+    publishedAtMillis: j['publishedAtMillis'] as int?,
+    priceChangedAtMillis: j['priceChangedAtMillis'] as int?,
+  );
+}
+
+/// The agency behind a listing. `listingsCount`, `licenseNumber` and
+/// `canContact` come only from the detail endpoint (null in feeds).
+class ListingAgency {
+  const ListingAgency({
+    required this.id,
+    required this.nameAr,
+    this.logoUrl,
+    this.licenseNumber,
+    this.listingsCount,
+    this.canContact,
+  });
+
+  final String id;
+  final String nameAr;
+  final String? logoUrl;
+  final String? licenseNumber;
+  final int? listingsCount;
+  final bool? canContact;
+
+  factory ListingAgency.fromJson(Map<String, dynamic> j) => ListingAgency(
+    id: j['id'] as String,
+    nameAr: j['nameAr'] as String,
+    logoUrl: j['logoUrl'] as String?,
+    licenseNumber: j['licenseNumber'] as String?,
+    listingsCount: j['listingsCount'] as int?,
+    canContact: j['canContact'] as bool?,
+  );
+}
+
+/// One amenity (e.g. "موقف سيارات"). [icon] is the dashboard's Lucide name.
+class ListingFeature {
+  const ListingFeature({required this.slug, required this.labelAr, this.icon});
+
+  final String slug;
+  final String labelAr;
+  final String? icon;
+
+  factory ListingFeature.fromJson(Map<String, dynamic> j) => ListingFeature(
+    slug: j['slug'] as String,
+    labelAr: j['labelAr'] as String,
+    icon: j['icon'] as String?,
   );
 }

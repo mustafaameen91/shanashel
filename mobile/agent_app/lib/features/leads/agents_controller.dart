@@ -3,31 +3,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api.dart';
 import '../../core/auth.dart';
 
-/// A staff member of the agency (for lead assignment).
+/// A staff member who can own leads.
 class AgencyAgent {
-  const AgencyAgent({required this.id, required this.name, required this.role});
+  const AgencyAgent({required this.id, required this.name, required this.roleRaw});
   final String id;
   final String? name;
-  final String role; // agency_owner | agency_agent
+  final String roleRaw;
 
-  bool get isOwner => role == 'agency_owner';
+  String get roleLabel => switch (roleRaw) {
+    'AGENCY_OWNER' => 'المالك',
+    'MANAGER' => 'مدير',
+    'RENTAL_AGENT' => 'وكيل إيجار',
+    _ => 'وكيل مبيعات',
+  };
 
-  factory AgencyAgent.fromJson(Map<String, dynamic> j) => AgencyAgent(
-    id: j['id'] as String,
-    name: j['name'] as String?,
-    role: j['role'] as String,
-  );
+  factory AgencyAgent.fromJson(Map<String, dynamic> j) =>
+      AgencyAgent(id: j['id'] as String, name: j['name'] as String?, roleRaw: j['roleRaw'] as String? ?? 'AGENT');
 }
 
-/// The agency's staff, for assignment pickers.
-final agentsProvider = FutureProvider<List<AgencyAgent>>((ref) async {
-  ref.watch(authProvider); // re-run when auth resolves (token set)
-    final token = ref.read(authProvider.notifier).token;
+/// Staff who can work a track (assignment and transfer pickers).
+final agentsProvider = FutureProvider.family<List<AgencyAgent>, String>((ref, track) async {
+  ref.watch(authProvider);
+  final token = ref.read(authProvider.notifier).token;
   if (token == null) return const [];
-  final data = await ref
-      .read(apiProvider)
-      .get('/api/v1/agency/agents', token: token);
-  return (data as List<dynamic>)
-      .map((e) => AgencyAgent.fromJson(e as Map<String, dynamic>))
-      .toList();
+  final data = await ref.read(apiProvider).get('/api/v1/agency/agents?track=$track', token: token);
+  return (data as List).map((e) => AgencyAgent.fromJson(e as Map<String, dynamic>)).toList();
 });

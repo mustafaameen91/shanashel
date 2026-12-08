@@ -581,7 +581,7 @@ abstract class AppLocalizations {
   /// No description provided for @tabPrices.
   ///
   /// In en, this message translates to:
-  /// **'Prices'**
+  /// **'Price'**
   String get tabPrices;
 
   /// No description provided for @tabDetails.
@@ -731,7 +731,7 @@ abstract class AppLocalizations {
   /// No description provided for @pricesTitle.
   ///
   /// In en, this message translates to:
-  /// **'Prices & market trends'**
+  /// **'Price'**
   String get pricesTitle;
 
   /// No description provided for @pricesSoon.
@@ -1993,6 +1993,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No units available yet'**
   String get inventoryEmpty;
+
+  /// No description provided for @featuredBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Featured'**
+  String get featuredBadge;
+
+  /// No description provided for @contactUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach the agency right now. Try again.'**
+  String get contactUnavailable;
+
+  /// No description provided for @notificationsSignInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to see updates'**
+  String get notificationsSignInTitle;
+
+  /// No description provided for @notificationsSignInBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewing updates, price drops on saved homes and support replies appear here.'**
+  String get notificationsSignInBody;
+
+  /// No description provided for @verifiedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get verifiedLabel;
+
+  /// No description provided for @tabOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get tabOverview;
+
+  /// No description provided for @tabAgency.
+  ///
+  /// In en, this message translates to:
+  /// **'Agency'**
+  String get tabAgency;
+
+  /// No description provided for @agencyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Listed by'**
+  String get agencyTitle;
+
+  /// No description provided for @reserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved'**
+  String get reserved;
+
+  /// No description provided for @priceDropPct.
+  ///
+  /// In en, this message translates to:
+  /// **'Price down {pct}%'**
+  String priceDropPct(String pct);
+
+  /// No description provided for @statPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get statPhotos;
+
+  /// No description provided for @fieldPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get fieldPrice;
+
+  /// No description provided for @fieldPreviousPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous price'**
+  String get fieldPreviousPrice;
+
+  /// No description provided for @fieldPriceDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduced by'**
+  String get fieldPriceDrop;
+
+  /// No description provided for @fieldPurpose.
+  ///
+  /// In en, this message translates to:
+  /// **'Purpose'**
+  String get fieldPurpose;
+
+  /// No description provided for @fieldDistrict.
+  ///
+  /// In en, this message translates to:
+  /// **'Area'**
+  String get fieldDistrict;
+
+  /// No description provided for @agencyListingsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} listings'**
+  String agencyListingsCount(String count);
+
+  /// No description provided for @agencyLicense.
+  ///
+  /// In en, this message translates to:
+  /// **'Licence {number}'**
+  String agencyLicense(String number);
+
+  /// No description provided for @agencyViewListings.
+  ///
+  /// In en, this message translates to:
+  /// **'View the agency\'s listings'**
+  String get agencyViewListings;
+
+  /// No description provided for @locationApproxNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact address is shared by the agency on contact.'**
+  String get locationApproxNote;
+
+  /// No description provided for @agencyListingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Listings ({count})'**
+  String agencyListingsTitle(String count);
+
+  /// No description provided for @agencyNoListings.
+  ///
+  /// In en, this message translates to:
+  /// **'No listings right now'**
+  String get agencyNoListings;
+
+  /// No description provided for @allListingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All listings'**
+  String get allListingsTitle;
+
+  /// No description provided for @unitBillion.
+  ///
+  /// In en, this message translates to:
+  /// **'bn'**
+  String get unitBillion;
+
+  /// No description provided for @unitMillion.
+  ///
+  /// In en, this message translates to:
+  /// **'M'**
+  String get unitMillion;
+
+  /// No description provided for @unitThousand.
+  ///
+  /// In en, this message translates to:
+  /// **'K'**
+  String get unitThousand;
+
+  /// No description provided for @viewingRescheduleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Agency\'s proposed time'**
+  String get viewingRescheduleNote;
+
+  /// No description provided for @viewingRejectReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get viewingRejectReason;
+
+  /// No description provided for @browseListings.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse listings'**
+  String get browseListings;
 }
 
 class _AppLocalizationsDelegate

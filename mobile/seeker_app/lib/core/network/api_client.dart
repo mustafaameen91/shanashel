@@ -71,8 +71,9 @@ class ApiClient {
   }
 
   /// POST [path] with a JSON [body]. Used for lightweight writes like recording
-  /// a contact/lead. Throws on network/HTTP error.
-  Future<void> postData(String path, Map<String, dynamic> body) async {
+  /// a contact/lead. Returns the `data` payload (null when absent). Throws on
+  /// network/HTTP error.
+  Future<dynamic> postData(String path, Map<String, dynamic> body) async {
     final uri = Uri.parse('$baseUrl$path');
     final http.Response res;
     try {
@@ -90,6 +91,9 @@ class ApiClient {
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw ApiException('HTTP ${res.statusCode} for $uri');
     }
+    if (res.bodyBytes.isEmpty) return null;
+    final decoded = jsonDecode(utf8.decode(res.bodyBytes));
+    return decoded is Map<String, dynamic> ? decoded['data'] : null;
   }
 }
 

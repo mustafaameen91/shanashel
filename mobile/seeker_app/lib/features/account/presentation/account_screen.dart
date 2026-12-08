@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/format/fmt.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/locale/locale_controller.dart';
-import '../../../core/support.dart';
 import '../../../core/units/area_unit.dart';
 import '../../../core/units/unit_controller.dart';
 import '../../about/presentation/about_screen.dart';
@@ -155,11 +153,6 @@ class AccountScreen extends ConsumerWidget {
                   onTap: () => context.push(AboutScreen.path),
                 ),
                 _SettingRow(icon: AppIcons.rate, label: l.rateUs, onTap: soon),
-                _SettingRow(
-                  icon: AppIcons.help,
-                  label: l.needHelp,
-                  onTap: () => _help(context),
-                ),
                 _SettingRow(
                   icon: AppIcons.chat,
                   label: l.support,
@@ -396,131 +389,6 @@ class AccountScreen extends ConsumerWidget {
       ),
     );
   }
-
-  /// "Need help?" → choose WhatsApp chat or a phone call. Both open directly.
-  void _help(BuildContext context) {
-    final l = context.l10n;
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Tokens.surface,
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(Tokens.radiusL),
-        ),
-      ),
-      builder: (sheetContext) => SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Tokens.sLg,
-            0,
-            Tokens.sLg,
-            Tokens.sLg,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l.needHelp, style: AppText.title),
-              const SizedBox(height: Tokens.sLg),
-              _HelpTile(
-                icon: AppIcons.whatsapp,
-                color: Tokens.gain,
-                label: l.helpWhatsapp,
-                subtitle: Fmt.iso(Support.phoneDisplay),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _launch(
-                    context,
-                    Uri.parse('https://wa.me/${Support.whatsappNumber}'),
-                  );
-                },
-              ),
-              const SizedBox(height: Tokens.sSm),
-              _HelpTile(
-                icon: AppIcons.call,
-                color: Tokens.petrol,
-                label: l.helpCall,
-                subtitle: Fmt.iso(Support.phoneDisplay),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _launch(context, Uri.parse('tel:${Support.phoneE164}'));
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _launch(BuildContext context, Uri uri) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final label = context.l10n.helpLaunchError;
-    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!ok) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(label)));
-    }
-  }
-}
-
-class _HelpTile extends StatelessWidget {
-  const _HelpTile({
-    required this.icon,
-    required this.color,
-    required this.label,
-    required this.subtitle,
-    required this.onTap,
-  });
-  final IconData icon;
-  final Color color;
-  final String label;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Tokens.paper,
-      borderRadius: BorderRadius.circular(Tokens.radiusM),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Tokens.radiusM),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(Tokens.sLg),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: color.withValues(alpha: 0.12),
-                child: Icon(icon, size: 22, color: color),
-              ),
-              const SizedBox(width: Tokens.sLg),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: AppText.bodyL.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(subtitle, style: AppText.caption),
-                  ],
-                ),
-              ),
-              const Icon(AppIcons.chevron, size: 18, color: Tokens.slate),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _LangTile extends StatelessWidget {
@@ -725,16 +593,18 @@ class _SettingRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: Tokens.sLg,
-          vertical: Tokens.sLg,
+          vertical: Tokens.sMd + 2,
         ),
         child: Row(
           children: [
-            Icon(icon, size: 22, color: tint),
+            Icon(icon, size: 20, color: tint),
             const SizedBox(width: Tokens.sMd),
             Expanded(
               child: Text(
                 label,
-                style: AppText.body.copyWith(color: danger ? Tokens.flag : null),
+                style: AppText.body.copyWith(
+                  color: danger ? Tokens.flag : null,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),

@@ -1,14 +1,6 @@
-import '../../../shared/models/listing.dart';
+import 'package:seeker_app/shared/models/listing.dart';
 
-/// Temporary lookup until the detail API exists.
-Listing? findMockListing(String id) {
-  for (final l in kMockListings) {
-    if (l.id == id) return l;
-  }
-  return null;
-}
-
-/// Placeholder data for building the UI before the API exists.
+/// Test fixture (moved out of lib/: the app reads listings only from the API).
 /// Real Baghdad district names, real property types (BUILD-DOC I.8, 4.5) —
 /// never lorem ipsum. Replaced by the search API at build step 7.
 const List<Listing> kMockListings = [

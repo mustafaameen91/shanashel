@@ -12,8 +12,11 @@ const String kApiRoot = String.fromEnvironment(
 );
 
 class ApiException implements Exception {
-  ApiException(this.code);
+  ApiException(this.code, [this.message]);
   final String code;
+
+  /// Server-provided Arabic explanation (e.g. 409 rule violations), when sent.
+  final String? message;
   @override
   String toString() => 'ApiException($code)';
 }
@@ -110,7 +113,11 @@ class Api {
       return body;
     }
     final code = body is Map<String, dynamic> ? body['error'] : null;
-    throw ApiException((code as String?) ?? 'http_${res.statusCode}');
+    final msg = body is Map<String, dynamic> ? body['message'] : null;
+    throw ApiException(
+      (code as String?) ?? 'http_${res.statusCode}',
+      msg as String?,
+    );
   }
 }
 

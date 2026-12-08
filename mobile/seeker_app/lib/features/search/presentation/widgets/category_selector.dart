@@ -5,6 +5,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../taxonomy/taxonomy.dart';
 import '../../../../shared/widgets/glass.dart';
+import '../../../../theme/app_gradients.dart';
 import '../../../../theme/app_icons.dart';
 import '../../../../theme/app_text.dart';
 import '../../../../theme/tokens.g.dart';
@@ -69,13 +70,15 @@ class CategorySelector extends ConsumerWidget {
         Category(
           t.labelAr,
           _iconForSlug(t.slug),
-          _imageForSlug[t.slug] == null ? null : '${_imageForSlug[t.slug]}$_base',
+          _imageForSlug[t.slug] == null
+              ? null
+              : '${_imageForSlug[t.slug]}$_base',
           t.labelAr,
         ),
     ];
 
     return SizedBox(
-      height: 44,
+      height: 38,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: Tokens.sLg),
@@ -103,47 +106,54 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Selected = the dashboard's gradient pill with white text.
+    final row = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _thumb(),
+        const SizedBox(width: Tokens.sXs + 2),
+        Text(
+          category.label,
+          style: AppText.caption.copyWith(
+            color: selected ? Colors.white : Tokens.ink,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+    const pad = EdgeInsetsDirectional.fromSTEB(4, 4, Tokens.sMd, 4);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: GlassSurface(
-        borderColor: selected ? Tokens.petrol : null,
-        borderWidth: selected ? 2 : 1,
-        padding: const EdgeInsetsDirectional.fromSTEB(6, 6, Tokens.sMd, 6),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _thumb(),
-            const SizedBox(width: Tokens.sSm),
-            Text(
-              category.label,
-              style: AppText.caption.copyWith(
-                color: Tokens.ink,
-                fontWeight: FontWeight.w600,
+      child: selected
+          ? Container(
+              padding: pad,
+              decoration: BoxDecoration(
+                gradient: AppGradients.primary,
+                borderRadius: BorderRadius.circular(Tokens.radiusFull),
               ),
-            ),
-          ],
-        ),
-      ),
+              child: row,
+            )
+          : GlassSurface(padding: pad, child: row),
     );
   }
 
   Widget _thumb() {
     final iconThumb = Container(
-      width: 30,
-      height: 30,
+      width: 28,
+      height: 28,
       decoration: BoxDecoration(
-        color: Tokens.petrol.withValues(alpha: 0.10),
+        color: selected ? Colors.white : Tokens.petrol.withValues(alpha: 0.10),
         shape: BoxShape.circle,
       ),
       alignment: Alignment.center,
-      child: Icon(category.icon, size: 16, color: Tokens.petrol),
+      child: Icon(category.icon, size: 15, color: Tokens.petrol),
     );
     if (category.imageUrl == null) return iconThumb;
     return ClipOval(
       child: SizedBox(
-        width: 30,
-        height: 30,
+        width: 28,
+        height: 28,
         child: Image.network(
           category.imageUrl!,
           fit: BoxFit.cover,

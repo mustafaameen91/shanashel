@@ -6,9 +6,9 @@ import '../../../shared/widgets/glass.dart';
 import '../../../theme/app_icons.dart';
 import '../../../theme/app_text.dart';
 import '../../../theme/tokens.g.dart';
-import '../../brokers/data/mock_brokers.dart';
-import '../../developers/data/mock_developers.dart';
-import '../../developers/data/mock_projects.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../../brokers/controller/brokers_controller.dart';
+import '../../developers/controller/developers_controller.dart';
 import '../controller/alerts_controller.dart';
 import '../domain/saved_alert.dart';
 
@@ -28,20 +28,39 @@ class _NewAlertScreenState extends ConsumerState<NewAlertScreen> {
   AlertFrequency _frequency = AlertFrequency.weekly;
   String? _selectedId;
 
-  List<_Target> get _targets => switch (_type) {
-    AlertTargetType.broker => [
-      for (final b in kMockBrokers)
-        _Target(b.id, b.name, b.agencyAr, b.imageUrl),
-    ],
-    AlertTargetType.developer => [
-      for (final d in kMockDevelopers)
-        _Target(d.id, d.name, d.taglineAr, d.logoUrl),
-    ],
-    AlertTargetType.project => [
-      for (final p in kMockProjects)
-        _Target(p.id, p.nameAr, p.districtAr, p.imageUrl),
-    ],
+  /// Live targets from the API (brokers / developers / their projects).
+  AsyncValue<List<_Target>> get _targetsAsync => switch (_type) {
+    AlertTargetType.broker =>
+      ref
+          .watch(brokersProvider)
+          .whenData(
+            (list) => [
+              for (final b in list)
+                _Target(b.id, b.name, b.agencyAr, b.imageUrl),
+            ],
+          ),
+    AlertTargetType.developer =>
+      ref
+          .watch(developersProvider)
+          .whenData(
+            (list) => [
+              for (final d in list)
+                _Target(d.id, d.name, d.taglineAr, d.logoUrl),
+            ],
+          ),
+    AlertTargetType.project =>
+      ref
+          .watch(developersProvider)
+          .whenData(
+            (list) => [
+              for (final d in list)
+                for (final p in d.projectList)
+                  _Target(p.id, p.nameAr, p.districtAr, p.imageUrl),
+            ],
+          ),
   };
+
+  List<_Target> get _targets => _targetsAsync.asData?.value ?? const [];
 
   void _setType(AlertTargetType type) {
     setState(() {
@@ -92,14 +111,34 @@ class _NewAlertScreenState extends ConsumerState<NewAlertScreen> {
                   const SizedBox(height: Tokens.s2xl),
                   _SectionLabel(l.alertChooseTarget),
                   const SizedBox(height: Tokens.sMd),
-                  for (final t in _targets) ...[
-                    _TargetRow(
-                      target: t,
-                      selected: _selectedId == t.id,
-                      onTap: () => setState(() => _selectedId = t.id),
-                    ),
-                    const SizedBox(height: Tokens.sSm),
-                  ],
+                  ..._targetsAsync.when(
+                    loading: () => const [
+                      Padding(
+                        padding: EdgeInsets.all(Tokens.s2xl),
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
+                    ],
+                    error: (_, _) => [
+                      EmptyState(
+                        icon: AppIcons.error,
+                        title: l.loadErrorTitle,
+                        actionLabel: l.retry,
+                        onAction: () => _type == AlertTargetType.broker
+                            ? ref.invalidate(brokersProvider)
+                            : ref.invalidate(developersProvider),
+                      ),
+                    ],
+                    data: (targets) => [
+                      for (final t in targets) ...[
+                        _TargetRow(
+                          target: t,
+                          selected: _selectedId == t.id,
+                          onTap: () => setState(() => _selectedId = t.id),
+                        ),
+                        const SizedBox(height: Tokens.sSm),
+                      ],
+                    ],
+                  ),
                   const SizedBox(height: Tokens.sLg),
                   _SectionLabel(l.alertFrequencySectionLabel),
                   const SizedBox(height: Tokens.sMd),
@@ -257,9 +296,14 @@ class _TargetRow extends StatelessWidget {
         child: Row(
           children: [
             CircleAvatar(
-              radius: 22,
+              radius: 20,
               backgroundColor: Tokens.line,
-              backgroundImage: NetworkImage(target.image),
+              backgroundImage: target.image.isEmpty
+                  ? null
+                  : NetworkImage(target.image),
+              child: target.image.isEmpty
+                  ? const Icon(AppIcons.project, size: 18, color: Tokens.slate)
+                  : null,
             ),
             const SizedBox(width: Tokens.sMd),
             Expanded(

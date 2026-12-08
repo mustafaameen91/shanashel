@@ -12,5 +12,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const d = await prisma.developer.findFirst({ where: { id, ...DEVELOPER_WHERE }, select: developerSelect });
   if (!d) return fail(404, "developer_not_found");
   const origin = originOf(req);
-  return ok({ ...toDeveloper(d, origin), projectList: d.projects.map((p) => toProject(p, origin)), properties: [] });
+  // phone: the developer company's own sales line (a business, not an agent), null when unset.
+  return ok({ ...toDeveloper(d, origin), phone: d.phone ?? null, projectList: d.projects.map((p) => toProject(p, origin)), properties: [] });
 }

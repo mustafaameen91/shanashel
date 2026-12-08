@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'app_icons.dart';
 import 'app_text.dart';
 import 'tokens.g.dart';
 
@@ -59,7 +60,39 @@ class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Tokens.radiusL),
+        ),
+      ),
+      iconTheme: const IconThemeData(size: 20, color: Tokens.ink),
+      // Same direction-aware back arrow as the custom top bars.
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) => const Icon(AppIcons.back, size: 22),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: Tokens.ink,
+        contentTextStyle: AppText.body.copyWith(color: Colors.white),
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Tokens.radiusM),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: Tokens.surface,
+        selectedColor: Tokens.petrol.withValues(alpha: 0.12),
+        side: const BorderSide(color: Tokens.line),
+        labelStyle: AppText.caption.copyWith(color: Tokens.ink),
+        padding: const EdgeInsets.symmetric(horizontal: Tokens.sSm),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Tokens.radiusFull),
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: Tokens.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(Tokens.radiusXl),
+          ),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -76,11 +109,31 @@ class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: Tokens.petrol,
           foregroundColor: Colors.white,
-          minimumSize: const Size.fromHeight(52),
+          minimumSize: const Size(0, 46),
+          padding: const EdgeInsets.symmetric(horizontal: Tokens.sXl),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Tokens.radiusS),
+            borderRadius: BorderRadius.circular(Tokens.radiusM),
           ),
-          textStyle: AppText.bodyL.copyWith(fontWeight: FontWeight.w600),
+          textStyle: AppText.label,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: Tokens.petrol,
+          side: const BorderSide(color: Tokens.line),
+          backgroundColor: Tokens.surface,
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: Tokens.sLg),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Tokens.radiusM),
+          ),
+          textStyle: AppText.label,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: Tokens.petrol,
+          textStyle: AppText.label,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -92,15 +145,15 @@ class AppTheme {
           vertical: Tokens.sMd,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(Tokens.radiusS),
+          borderRadius: BorderRadius.circular(Tokens.radiusM),
           borderSide: const BorderSide(color: Tokens.line),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(Tokens.radiusS),
+          borderRadius: BorderRadius.circular(Tokens.radiusM),
           borderSide: const BorderSide(color: Tokens.line),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(Tokens.radiusS),
+          borderRadius: BorderRadius.circular(Tokens.radiusM),
           borderSide: const BorderSide(color: Tokens.petrol, width: 1.5),
         ),
       ),

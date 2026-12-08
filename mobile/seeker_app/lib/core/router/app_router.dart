@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/about/presentation/about_screen.dart';
+import '../../features/agency/presentation/agency_screen.dart';
 import '../../features/account/presentation/account_screen.dart';
 import '../../features/account/presentation/change_number_screen.dart';
 import '../../features/alerts/presentation/alerts_screen.dart';
@@ -86,6 +87,16 @@ final GoRouter appRouter = GoRouter(
         ListingDetailScreen(
           listingId: state.pathParameters['id']!,
           listing: state.extra as Listing?,
+        ),
+      ),
+    ),
+    GoRoute(
+      path: '${AgencyScreen.path}/:id',
+      pageBuilder: (context, state) => _slidePage(
+        state,
+        AgencyScreen(
+          agencyId: state.pathParameters['id']!,
+          name: state.extra as String?,
         ),
       ),
     ),

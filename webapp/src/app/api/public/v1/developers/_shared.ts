@@ -15,7 +15,7 @@ export const projectSelect = {
 type ProjectRow = Prisma.ProjectGetPayload<{ select: typeof projectSelect }>;
 
 export const developerSelect = {
-  id: true, name: true, taglineAr: true, logoUrl: true, createdAt: true,
+  id: true, name: true, taglineAr: true, logoUrl: true, phone: true, createdAt: true,
   projects: { where: PROJECT_WHERE, select: projectSelect, orderBy: { createdAt: "asc" } },
 } satisfies Prisma.DeveloperSelect;
 type DeveloperRow = Prisma.DeveloperGetPayload<{ select: typeof developerSelect }>;

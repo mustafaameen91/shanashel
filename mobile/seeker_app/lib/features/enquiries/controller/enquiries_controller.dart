@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -68,21 +70,39 @@ class EnquiriesController extends Notifier<List<Enquiry>> {
     }
   }
 
-  Future<void> add({
+  /// Records the contact and routes it to the listing's agency as a lead
+  /// (POST /listings/:id/contact). Returns the agency's call / WhatsApp
+  /// numbers from that response, or null when the contact could not be
+  /// recorded (offline, listing gone). The app never dials a number the API
+  /// did not hand out for this listing (hard rule #6: tracked contact only).
+  Future<ContactNumbers?> add({
     required String listingId,
     required EnquiryChannel channel,
   }) async {
-    // Route the contact to the listing's agency as a lead (fire-and-forget).
     // Include the buyer's phone as a callback number when signed in.
     final phone = ref.read(authControllerProvider).asData?.value?.phone;
-    ref
-        .read(apiClientProvider)
-        .postData('/listings/$listingId/contact', {
-          'channel': channel.name,
-          'seekerPhone': phone,
-        })
-        .catchError((_) {});
+    ContactNumbers? numbers;
+    try {
+      final data = await ref.read(apiClientProvider).postData(
+        '/listings/$listingId/contact',
+        {'channel': channel.name, 'seekerPhone': phone},
+      );
+      if (data is Map<String, dynamic>) {
+        numbers = ContactNumbers(
+          phone: data['phone'] as String?,
+          whatsapp: data['whatsapp'] as String?,
+        );
+      }
+    } catch (_) {
+      numbers = null;
+    }
+    unawaited(
+      _record(listingId, channel),
+    ); // history write must not delay the dial
+    return numbers;
+  }
 
+  Future<void> _record(String listingId, EnquiryChannel channel) async {
     final token = _token;
     if (token != null) {
       try {
@@ -105,6 +125,13 @@ class EnquiriesController extends Notifier<List<Enquiry>> {
     state = [entry, ...state];
     if (token == null) await _saveLocal(state);
   }
+}
+
+/// The agency line the API returned for one contact tap.
+class ContactNumbers {
+  const ContactNumbers({this.phone, this.whatsapp});
+  final String? phone; // E.164, for tel:
+  final String? whatsapp; // digits only, for wa.me
 }
 
 final enquiriesProvider = NotifierProvider<EnquiriesController, List<Enquiry>>(

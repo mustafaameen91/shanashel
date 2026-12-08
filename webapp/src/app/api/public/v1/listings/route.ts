@@ -8,7 +8,7 @@ const int = (v: string | null) => {
   return str(v) !== undefined && Number.isFinite(n) ? Math.trunc(n) : undefined;
 };
 
-/** GET /listings: filtered, sorted public feed. Same query params as the old API, plus page/limit. */
+/** GET /listings: filtered, sorted public feed. Same query params as the old API, plus page/limit, featured, agency, ids. */
 export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
   const q = str(sp.get("q"));
@@ -33,6 +33,12 @@ export async function GET(req: Request) {
     where.priceAmount = { ...(priceMin !== undefined ? { gte: priceMin } : {}), ...(priceMax !== undefined ? { lte: priceMax } : {}) };
   }
   if (sp.get("verified") === "true") where.isVerified = true;
+  if (sp.get("featured") === "true") where.isFeatured = true;
+  const agency = str(sp.get("agency"));
+  if (agency) where.agencyId = agency;
+  // ids=a,b,c resolves saved / enquired listings in one round trip (off-market ones simply drop out).
+  const ids = str(sp.get("ids"))?.split(",").map((d) => d.trim()).filter(Boolean).slice(0, 100);
+  if (ids?.length) where.id = { in: ids };
   if (q) where.OR = [{ titleAr: { contains: q } }, { districtAr: { contains: q } }, { propertyTypeAr: { contains: q } }, { referenceCode: { contains: q } }];
 
   const orderBy: Prisma.ListingOrderByWithRelationInput[] =

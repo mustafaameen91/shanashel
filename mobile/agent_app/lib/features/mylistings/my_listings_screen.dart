@@ -2,7 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/errors.dart';
+import '../../shared/widgets/sheets.dart';
+import '../../shared/widgets/states.dart';
+import '../../theme/app_colors.dart';
 import '../../theme/app_icons.dart';
+import '../../theme/app_shadows.dart';
+import '../../theme/app_sizes.dart';
 import '../../theme/app_text.dart';
 import '../../theme/tokens.g.dart';
 import 'agency_listing.dart';
@@ -11,6 +17,7 @@ import 'my_listings_controller.dart';
 
 class MyListingsScreen extends ConsumerWidget {
   const MyListingsScreen({super.key});
+  static const path = '/listings';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -32,38 +39,23 @@ class MyListingsScreen extends ConsumerWidget {
         color: Tokens.petrol,
         onRefresh: () => ref.read(myListingsProvider.notifier).refresh(),
         child: async.when(
+          skipLoadingOnRefresh: true,
           data: (items) => items.isEmpty
-              ? ListView(
-                  children: [
-                    const SizedBox(height: 160),
-                    const Icon(AppIcons.home, size: 56, color: Tokens.slate),
-                    const SizedBox(height: Tokens.sLg),
-                    Center(
-                      child: Text('لا توجد عقارات بعد', style: AppText.title),
-                    ),
-                  ],
-                )
+              ? const EmptyView(icon: AppIcons.home, title: 'لا توجد عقارات بعد', subtitle: 'أضف أول عقار، ويُراجع قبل النشر.')
               : ListView.separated(
                   padding: const EdgeInsets.fromLTRB(
                     Tokens.sLg,
                     Tokens.sLg,
                     Tokens.sLg,
-                    96,
+                    Tokens.s4xl * 2,
                   ),
                   itemCount: items.length,
                   separatorBuilder: (_, _) =>
                       const SizedBox(height: Tokens.sMd),
                   itemBuilder: (context, i) => _Card(listing: items[i]),
                 ),
-          loading: () => const Center(
-            child: CircularProgressIndicator(color: Tokens.petrol),
-          ),
-          error: (_, _) => Center(
-            child: FilledButton(
-              onPressed: () => ref.read(myListingsProvider.notifier).refresh(),
-              child: const Text('إعادة المحاولة'),
-            ),
-          ),
+          loading: () => const LoadingView(),
+          error: (e, _) => ErrorView(message: errorText(e), onRetry: () => ref.read(myListingsProvider.notifier).refresh()),
         ),
       ),
     );
@@ -81,8 +73,9 @@ class _Card extends ConsumerWidget {
     return Container(
       decoration: BoxDecoration(
         color: Tokens.surface,
-        borderRadius: BorderRadius.circular(Tokens.radiusM),
-        border: Border.all(color: Tokens.line),
+        borderRadius: BorderRadius.circular(AppSizes.cardRadius),
+        boxShadow: AppShadows.card,
+        border: Border.all(color: listing.reviewState == 'needs_edit' ? AppColors.tint(Tokens.amber, 0.5) : Tokens.line.withValues(alpha: 0.6)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -122,16 +115,7 @@ class _Card extends ConsumerWidget {
                         '${listing.districtAr} · ${listing.referenceCode}',
                         style: AppText.caption.copyWith(color: Tokens.slate),
                       ),
-                      if (listing.reviewNote != null &&
-                          listing.reviewState != 'approved') ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          listing.reviewNote!,
-                          style: AppText.micro.copyWith(color: Tokens.flag),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
+
                       const SizedBox(height: 6),
                       Row(
                         children: [
@@ -148,8 +132,9 @@ class _Card extends ConsumerWidget {
                           if (listing.isVerified)
                             const Icon(
                               AppIcons.verified,
-                              size: 16,
-                              color: Tokens.petrol,
+                              size: AppSizes.iconSm,
+                              fill: 1,
+                              color: Tokens.brass, // verification only
                             ),
                         ],
                       ),
@@ -163,6 +148,27 @@ class _Card extends ConsumerWidget {
               ],
             ),
           ),
+          if (listing.reviewNote != null && listing.reviewState != 'approved')
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(Tokens.sMd, 0, Tokens.sMd, Tokens.sMd),
+              padding: const EdgeInsets.all(Tokens.sMd),
+              decoration: BoxDecoration(
+                color: AppColors.tint(reviewColor, 0.08),
+                borderRadius: BorderRadius.circular(Tokens.radiusM),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    listing.reviewState == 'needs_edit' ? 'ملاحظة فريق شناشيل: عدّل ثم احفظ لإعادة المراجعة' : 'ملاحظة المراجعة',
+                    style: AppText.caption.copyWith(color: reviewColor, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(listing.reviewNote!, style: AppText.body),
+                ],
+              ),
+            ),
           const Divider(height: 1),
           Row(
             children: [
@@ -186,9 +192,11 @@ class _Card extends ConsumerWidget {
               if (listing.status == 'available' || listing.status == 'expired')
                 Expanded(
                   child: TextButton.icon(
-                    onPressed: () => ref
-                        .read(myListingsProvider.notifier)
-                        .confirmAvailable(listing.id),
+                    onPressed: () => guarded(
+                      context,
+                      () => ref.read(myListingsProvider.notifier).confirmAvailable(listing.id),
+                      success: 'تأكّد توفّر العقار',
+                    ),
                     icon: Icon(
                       AppIcons.check,
                       size: 16,
@@ -266,9 +274,11 @@ class _Card extends ConsumerWidget {
                           ? null
                           : () {
                               Navigator.of(sheetCtx).pop();
-                              ref
-                                  .read(myListingsProvider.notifier)
-                                  .setStatus(listing.id, value);
+                              guarded(
+                                context,
+                                () => ref.read(myListingsProvider.notifier).setStatus(listing.id, value),
+                                success: 'تغيّرت الحالة',
+                              );
                             },
                       child: Container(
                         constraints: const BoxConstraints(minHeight: 52),
@@ -322,7 +332,7 @@ class _Card extends ConsumerWidget {
     ),
     child: Text(
       label,
-      style: AppText.micro.copyWith(color: color, fontWeight: FontWeight.w700),
+      style: AppText.caption.copyWith(color: color, fontWeight: FontWeight.w700, height: 1.4),
     ),
   );
 }
@@ -331,7 +341,7 @@ class _Card extends ConsumerWidget {
 (String, Color) listingStatusMeta(String s) => switch (s) {
   'draft' => ('مسودة', Tokens.slate),
   'available' => ('متاح', Tokens.gain),
-  'reserved' => ('محجوز', Tokens.brass),
+  'reserved' => ('محجوز', Tokens.amber),
   'sold' => ('مباع', Tokens.slate),
   'rented' => ('مؤجّر', Tokens.petrol),
   'expired' => ('منتهي', Tokens.flag),
@@ -341,8 +351,8 @@ class _Card extends ConsumerWidget {
 
 /// Arabic label + colour for a listing's publish-review state.
 (String, Color) reviewMeta(String s) => switch (s) {
-  'pending' => ('قيد المراجعة', Tokens.brass),
-  'needs_edit' => ('يحتاج تعديل', Tokens.petrol),
+  'pending' => ('قيد المراجعة', Tokens.amber),
+  'needs_edit' => ('يحتاج تعديل', Tokens.amber),
   'rejected' => ('مرفوض', Tokens.flag),
   _ => ('منشور', Tokens.gain),
 };

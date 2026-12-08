@@ -10,6 +10,7 @@ class Broker {
     required this.listings,
     required this.deals,
     required this.isSuperAgent,
+    this.agencyId,
   });
 
   final String id;
@@ -21,6 +22,11 @@ class Broker {
   final int listings;
   final int deals;
   final bool isSuperAgent;
+  final String? agencyId;
+
+  // The API has no ratings / reviews / super-agent programme yet (always 0 /
+  // false); the UI hides those bits until it does.
+  bool get hasRating => reviews > 0 && rating > 0;
 
   factory Broker.fromJson(Map<String, dynamic> j) => Broker(
     id: j['id'] as String,
@@ -32,5 +38,6 @@ class Broker {
     listings: j['listings'] as int,
     deals: j['deals'] as int,
     isSuperAgent: j['isSuperAgent'] as bool,
+    agencyId: j['agencyId'] as String?,
   );
 }

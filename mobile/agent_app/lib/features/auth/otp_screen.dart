@@ -102,7 +102,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                 const SizedBox(height: Tokens.sMd),
                 Text(
                   'رمز التطوير: ${widget.devCode}',
-                  style: AppText.caption.copyWith(color: Tokens.brass),
+                  style: AppText.caption.copyWith(color: Tokens.amber),
                 ),
               ],
               const SizedBox(height: Tokens.s2xl),

@@ -26,7 +26,9 @@ Future<void> showReportSheet(
     backgroundColor: Tokens.paper,
     showDragHandle: true,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(Tokens.radiusL)),
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(Tokens.radiusXl),
+      ),
     ),
     builder: (_) => _ReportSheet(listingId: listingId),
   );
@@ -142,9 +144,9 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: Tokens.flag,
-              minimumSize: const Size.fromHeight(50),
+              minimumSize: const Size.fromHeight(46),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(Tokens.radiusFull),
+                borderRadius: BorderRadius.circular(Tokens.radiusM),
               ),
             ),
             onPressed: (_reason == null || _sending)

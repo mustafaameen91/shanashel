@@ -22,6 +22,16 @@ class AgentUser {
   static const staffRoles = {'AGENCY_OWNER', 'MANAGER', 'AGENT', 'RENTAL_AGENT', 'AGENCY_AGENT'};
   bool get isStaff => staffRoles.contains(role);
 
+  /// Owners and managers see team-wide data, approve transfers and edit the pipeline.
+  bool get isManager => role == 'AGENCY_OWNER' || role == 'MANAGER';
+
+  /// Tracks this role works (web allowedTracks): AGENT = SALE, RENTAL_AGENT = RENT, managers both.
+  List<String> get tracks => switch (role) {
+    'AGENT' || 'AGENCY_AGENT' => const ['SALE'],
+    'RENTAL_AGENT' => const ['RENT'],
+    _ => const ['SALE', 'RENT'],
+  };
+
   factory AgentUser.fromJson(Map<String, dynamic> j) => AgentUser(
     id: j['id'] as String,
     phone: j['phone'] as String,

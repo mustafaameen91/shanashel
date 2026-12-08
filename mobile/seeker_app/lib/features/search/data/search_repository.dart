@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
 import '../../../shared/models/listing.dart';
 import '../domain/search_filters.dart';
-import 'mock_listings.dart';
 
 /// Data source for search — now backed by the public API (`/api/public/v1`).
 /// The screen and controller are unchanged: they depend on this interface, not
@@ -47,6 +46,19 @@ class SearchRepository {
         .toList();
   }
 
+  /// Public listings among [joinedIds] (comma-separated).
+  Future<List<Listing>> byIds(String joinedIds) async {
+    final data =
+        await _api.getData(
+              '/listings',
+              query: {'ids': joinedIds, 'limit': '100'},
+            )
+            as List<dynamic>;
+    return data
+        .map((e) => Listing.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
   /// Fetch a single listing by id (used for deep links without a passed object).
   Future<Listing> byId(String id) async {
     final data = await _api.getData('/listings/$id') as Map<String, dynamic>;
@@ -58,7 +70,17 @@ final searchRepositoryProvider = Provider<SearchRepository>(
   (ref) => SearchRepository(ref.watch(apiClientProvider)),
 );
 
-/// Distinct districts for the location filter. Sourced from the bundled sample
-/// data for now; a `/facets` endpoint will provide these from the API later.
-List<String> availableDistricts() =>
-    kMockListings.map((l) => l.districtAr).toSet().toList();
+/// One listing by id, always fresh from the API (the detail endpoint carries
+/// the richer agency block). Used by the detail screen and deep links.
+final listingDetailProvider = FutureProvider.autoDispose
+    .family<Listing, String>(
+      (ref, id) => ref.watch(searchRepositoryProvider).byId(id),
+    );
+
+/// Resolves saved / enquired listing ids in one request. The key is the
+/// comma-joined ids (a stable family key); off-market listings drop out.
+final listingsByIdsProvider = FutureProvider.autoDispose
+    .family<List<Listing>, String>((ref, joinedIds) async {
+      if (joinedIds.isEmpty) return const <Listing>[];
+      return ref.watch(searchRepositoryProvider).byIds(joinedIds);
+    });

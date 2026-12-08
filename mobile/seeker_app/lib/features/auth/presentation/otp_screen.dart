@@ -148,7 +148,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                     Text(
                       l.otpDevHint(widget.devCode!),
                       textAlign: TextAlign.center,
-                      style: AppText.caption.copyWith(color: Tokens.brass),
+                      style: AppText.caption.copyWith(color: Tokens.amber),
                     ),
                   ],
                   const SizedBox(height: Tokens.s2xl),

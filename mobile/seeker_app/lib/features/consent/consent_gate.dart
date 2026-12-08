@@ -38,11 +38,14 @@ class _ConsentGateState extends ConsumerState<ConsentGate> {
     final l = context.l10n;
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isDismissible: false,
       enableDrag: false,
       backgroundColor: Tokens.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(Tokens.radiusL)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(Tokens.radiusXl),
+        ),
       ),
       builder: (sheetContext) => SafeArea(
         top: false,
@@ -84,9 +87,9 @@ class _ConsentGateState extends ConsumerState<ConsentGate> {
                 style: FilledButton.styleFrom(
                   backgroundColor: Tokens.petrol,
                   foregroundColor: Colors.white,
-                  minimumSize: const Size.fromHeight(52),
+                  minimumSize: const Size.fromHeight(46),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(Tokens.radiusFull),
+                    borderRadius: BorderRadius.circular(Tokens.radiusM),
                   ),
                 ),
                 child: Text(

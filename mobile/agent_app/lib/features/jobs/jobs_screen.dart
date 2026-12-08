@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/auth.dart';
 import '../../theme/app_icons.dart';
+import '../../theme/app_sizes.dart';
 import '../../theme/app_text.dart';
 import '../../theme/tokens.g.dart';
-import '../auth/login_screen.dart';
 import '../capture/capture_screen.dart';
 import 'job.dart';
 import 'jobs_controller.dart';
@@ -24,16 +23,6 @@ class JobsScreen extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         title: const Text('عقارات بحاجة للتوثيق'),
-        actions: [
-          IconButton(
-            icon: const Icon(AppIcons.error, color: Tokens.slate),
-            tooltip: 'تسجيل الخروج',
-            onPressed: () async {
-              await ref.read(authProvider.notifier).signOut();
-              if (context.mounted) context.go(LoginScreen.path);
-            },
-          ),
-        ],
       ),
       body: RefreshIndicator(
         color: Tokens.petrol,
@@ -60,7 +49,7 @@ class JobsScreen extends ConsumerWidget {
   Widget _empty(BuildContext context) => ListView(
     children: [
       const SizedBox(height: 160),
-      const Icon(AppIcons.verified, size: 56, color: Tokens.petrol),
+      const Icon(AppIcons.verified, size: AppSizes.iconEmpty, color: Tokens.brass),
       const SizedBox(height: Tokens.sLg),
       Center(child: Text('لا توجد عقارات بحاجة للتوثيق', style: AppText.title)),
     ],

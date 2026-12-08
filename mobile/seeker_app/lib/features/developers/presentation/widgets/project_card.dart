@@ -102,7 +102,7 @@ class ProjectCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Tokens.sSm, vertical: 3),
       decoration: BoxDecoration(
-        color: ready ? Tokens.petrol : Tokens.brass,
+        color: ready ? Tokens.petrol : Tokens.amber,
         borderRadius: BorderRadius.circular(Tokens.radiusFull),
       ),
       child: Text(

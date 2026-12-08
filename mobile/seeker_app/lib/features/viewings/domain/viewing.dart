@@ -9,6 +9,7 @@ class SeekerViewing {
     required this.listingTitle,
     required this.listingRef,
     required this.listingDistrict,
+    this.listingId,
     this.note,
     this.agencyNote,
   });
@@ -22,6 +23,7 @@ class SeekerViewing {
   final String listingTitle;
   final String listingRef;
   final String listingDistrict;
+  final String? listingId;
   final String? note;
   final String? agencyNote;
 
@@ -41,6 +43,7 @@ class SeekerViewing {
       listingTitle: l['titleAr'] as String,
       listingRef: l['referenceCode'] as String,
       listingDistrict: l['districtAr'] as String,
+      listingId: l['id'] as String?,
     );
   }
 }

@@ -14,21 +14,25 @@ import 'tokens.g.dart';
 class AppText {
   AppText._();
 
+  // Mobile scale (2026-12 refinement): one step calmer than the web token
+  // names suggest. Phones read 20/17/15/13, so each role borrows the next
+  // token down: displayL→24, displayS→20 (screen titles), title→17 (section
+  // headers, app bars). Sizes still come only from the generated tokens.
   static final TextStyle displayL = GoogleFonts.readexPro(
-    fontSize: Tokens.fsDisplayL,
-    height: Tokens.lhDisplayL,
-    fontWeight: FontWeight.w700,
-    color: Tokens.ink,
-  );
-  static final TextStyle displayS = GoogleFonts.readexPro(
     fontSize: Tokens.fsDisplayS,
     height: Tokens.lhDisplayS,
     fontWeight: FontWeight.w700,
     color: Tokens.ink,
   );
-  static final TextStyle title = GoogleFonts.readexPro(
+  static final TextStyle displayS = GoogleFonts.readexPro(
     fontSize: Tokens.fsTitle,
     height: Tokens.lhTitle,
+    fontWeight: FontWeight.w700,
+    color: Tokens.ink,
+  );
+  static final TextStyle title = GoogleFonts.readexPro(
+    fontSize: Tokens.fsBodyL,
+    height: Tokens.lhBodyL,
     fontWeight: FontWeight.w600,
     color: Tokens.ink,
   );
@@ -44,6 +48,12 @@ class AppText {
     fontWeight: FontWeight.w400,
     color: Tokens.ink,
   );
+
+  /// Card / row titles: body size, semibold, tighter leading.
+  static final TextStyle label = body.copyWith(
+    fontWeight: FontWeight.w600,
+    height: Tokens.lhCaption,
+  );
   static final TextStyle caption = GoogleFonts.ibmPlexSansArabic(
     fontSize: Tokens.fsCaption,
     height: Tokens.lhCaption,
@@ -51,13 +61,23 @@ class AppText {
     color: Tokens.slate,
   );
 
-  /// micro: uppercase Latin ONLY, never Arabic (token comment).
+  /// micro: badges and counters only (never running Arabic copy).
   static final TextStyle micro = GoogleFonts.ibmPlexSansArabic(
     fontSize: Tokens.fsMicro,
     height: Tokens.lhMicro,
     fontWeight: FontWeight.w500,
     color: Tokens.slate,
   );
+
+  /// Prices: Readex Pro bold in deep petrol. [size] is a token size
+  /// (Tokens.fsBody on cards, Tokens.fsDisplayS on the detail hero).
+  static TextStyle price([double size = Tokens.fsBody]) =>
+      GoogleFonts.readexPro(
+        fontSize: size,
+        height: 1.25,
+        fontWeight: FontWeight.w700,
+        color: Tokens.petrolDeep,
+      );
 
   /// Tabular figures for prices and numeric data.
   static TextStyle mono({double? size, Color? color, FontWeight? weight}) =>

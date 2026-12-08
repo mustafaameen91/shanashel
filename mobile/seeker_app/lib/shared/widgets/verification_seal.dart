@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/l10n.dart';
 import '../../theme/app_icons.dart';
+import '../../theme/app_text.dart';
 import '../../theme/tokens.g.dart';
 
 /// The signature element (BUILD-DOC 3.4): a circular brass stamp with a subtle
@@ -45,10 +47,15 @@ class VerificationSeal extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         seal,
-        const SizedBox(width: Tokens.sSm),
-        const Text(
-          'موثّق',
-          style: TextStyle(color: Tokens.brass, fontWeight: FontWeight.w700),
+        const SizedBox(width: Tokens.sXs + 2),
+        Text(
+          context.l10n.verifiedLabel,
+          // Brass text on white is ~3:1; the seal carries the brass, the
+          // label stays ink for legibility.
+          style: AppText.caption.copyWith(
+            color: Tokens.ink,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ],
     );

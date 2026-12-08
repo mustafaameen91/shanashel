@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/format/fmt.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../theme/app_icons.dart';
+import '../../../../theme/app_shadows.dart';
 import '../../../../theme/app_text.dart';
 import '../../../../theme/tokens.g.dart';
 import '../../domain/broker.dart';
@@ -23,8 +24,8 @@ class BrokerCard extends StatelessWidget {
         padding: const EdgeInsets.all(Tokens.sLg),
         decoration: BoxDecoration(
           color: Tokens.surface,
-          borderRadius: BorderRadius.circular(Tokens.radiusM),
-          border: Border.all(color: Tokens.line),
+          borderRadius: BorderRadius.circular(Tokens.radiusL),
+          boxShadow: AppShadows.card,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -42,7 +43,7 @@ class BrokerCard extends StatelessWidget {
                           Flexible(
                             child: Text(
                               broker.name,
-                              style: AppText.title,
+                              style: AppText.label,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -60,29 +61,32 @@ class BrokerCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: Tokens.sXs),
-                      Row(
-                        children: [
-                          const Icon(
-                            AppIcons.star,
-                            fill: 1,
-                            size: 15,
-                            color: Tokens.brass,
-                          ),
-                          const SizedBox(width: Tokens.sXs),
-                          Text(
-                            '${Fmt.number(broker.rating)}  (${l.reviewsCount(Fmt.number(broker.reviews))})',
-                            style: AppText.caption,
-                          ),
-                        ],
-                      ),
+                      // Hidden until the API carries real ratings (0 today).
+                      if (broker.hasRating) ...[
+                        const SizedBox(height: Tokens.sXs),
+                        Row(
+                          children: [
+                            const Icon(
+                              AppIcons.star,
+                              fill: 1,
+                              size: 15,
+                              color: Tokens.amber,
+                            ),
+                            const SizedBox(width: Tokens.sXs),
+                            Text(
+                              '${Fmt.number(broker.rating)}  (${l.reviewsCount(Fmt.number(broker.reviews))})',
+                              style: AppText.caption,
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
                 const Icon(AppIcons.chevron, size: 18, color: Tokens.slate),
               ],
             ),
-            const SizedBox(height: Tokens.sLg),
+            const SizedBox(height: Tokens.sMd),
             Row(
               children: [
                 Expanded(
@@ -103,15 +107,17 @@ class BrokerCard extends StatelessWidget {
 
   Widget _avatar() {
     return SizedBox(
-      width: 56,
-      height: 56,
+      width: 48,
+      height: 48,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           CircleAvatar(
-            radius: 28,
+            radius: 24,
             backgroundColor: Tokens.line,
-            backgroundImage: NetworkImage(broker.imageUrl),
+            backgroundImage: broker.imageUrl.isEmpty
+                ? null
+                : NetworkImage(broker.imageUrl),
           ),
           if (broker.isSuperAgent)
             PositionedDirectional(

@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../theme/app_gradients.dart';
 import '../../../theme/app_icons.dart';
+import '../../../theme/app_shadows.dart';
+import '../../../theme/app_text.dart';
 import '../../../theme/tokens.g.dart';
 
 /// Bottom-tab scaffold. Four tabs max: Search, Saved, Enquiries, Account
@@ -31,51 +34,42 @@ class AppShell extends StatelessWidget {
       extendBody: true, // content flows behind the transparent nav area
       backgroundColor: Colors.transparent,
       body: navigationShell,
-      bottomNavigationBar: Container(
-        padding: EdgeInsets.only(bottom: Tokens.sMd),
-        color: Colors.red.withAlpha(0),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: Tokens.sSm),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
-            Tokens.s2xl,
+            Tokens.sXl,
             0,
-            Tokens.s2xl,
-            Tokens.sMd,
+            Tokens.sXl,
+            Tokens.sXs,
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(Tokens.radiusFull),
             child: BackdropFilter(
-              // Strong blur so the property content behind reads as frosted glass.
-              filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
               child: Container(
-                height: 64,
-                padding: const EdgeInsets.symmetric(horizontal: Tokens.sSm),
+                height: 60,
+                padding: const EdgeInsets.all(Tokens.sXs + 2),
                 decoration: BoxDecoration(
-                  // Very light veil: mostly transparent so content shows through.
-                  // Just enough tint to keep icons legible over busy photos.
-                  color: Colors.transparent,
+                  // Frosted white pill on the mint canvas; content blurs through.
+                  color: Tokens.surface.withValues(alpha: 0.88),
                   borderRadius: BorderRadius.circular(Tokens.radiusFull),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.60),
-                    width: 1,
-                  ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Tokens.shadowFloatColor,
-                      offset: Tokens.shadowFloatOffset,
-                      blurRadius: Tokens.shadowFloatBlur,
-                    ),
-                  ],
+                  border: Border.all(color: Tokens.line),
+                  boxShadow: AppShadows.float,
                 ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
                     for (var i = 0; i < items.length; i++)
-                      _NavButton(
-                        spec: items[i],
-                        selected: navigationShell.currentIndex == i,
-                        onTap: () => navigationShell.goBranch(
-                          i,
-                          initialLocation: i == navigationShell.currentIndex,
+                      Expanded(
+                        flex: navigationShell.currentIndex == i ? 5 : 3,
+                        child: _NavButton(
+                          spec: items[i],
+                          selected: navigationShell.currentIndex == i,
+                          onTap: () => navigationShell.goBranch(
+                            i,
+                            initialLocation: i == navigationShell.currentIndex,
+                          ),
                         ),
                       ),
                   ],
@@ -108,28 +102,48 @@ class _NavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Active tab = the dashboard's teal→emerald pill with icon + label;
+    // inactive tabs are a quiet slate icon.
     return Semantics(
       button: true,
       selected: selected,
       label: spec.label,
-      child: InkWell(
-        customBorder: const CircleBorder(),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: Tokens.motionSheet),
-          curve: Curves.easeOut,
-          width: 46,
-          height: 46,
+          curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
-            // Active: primary (petrol) circle. Inactive: no circle.
-            color: selected ? Tokens.petrol.withAlpha(120) : Colors.transparent,
-            shape: BoxShape.circle,
+            gradient: selected ? AppGradients.primary : null,
+            borderRadius: BorderRadius.circular(Tokens.radiusFull),
           ),
-          child: Icon(
-            spec.icon,
-            fill: selected ? 1 : 0,
-            size: 24,
-            color: Colors.white, // white icon in both states
+          alignment: Alignment.center,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                spec.icon,
+                fill: selected ? 1 : 0,
+                size: 22,
+                color: selected ? Colors.white : Tokens.slate,
+              ),
+              if (selected) ...[
+                const SizedBox(width: Tokens.sXs + 2),
+                Flexible(
+                  child: Text(
+                    spec.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.fade,
+                    softWrap: false,
+                    style: AppText.caption.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),

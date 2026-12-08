@@ -1,553 +1,229 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/auth.dart';
+import '../../core/errors.dart';
+import '../../core/format.dart';
+import '../../shared/widgets/notification_bell.dart';
+import '../../shared/widgets/segment_tabs.dart';
+import '../../shared/widgets/sheets.dart';
+import '../../shared/widgets/sla_bar.dart';
+import '../../shared/widgets/states.dart';
+import '../../shared/widgets/ui.dart';
 import '../../theme/app_icons.dart';
+import '../../theme/app_sizes.dart';
 import '../../theme/app_text.dart';
 import '../../theme/tokens.g.dart';
+import '../whatsapp/whatsapp.dart';
 import 'lead.dart';
 import 'lead_detail_screen.dart';
-import 'lead_stage.dart';
 import 'leads_controller.dart';
-import 'pipeline_controller.dart';
-import 'pipeline_settings_screen.dart';
-import 'stage_picker.dart';
 
-/// The agency's lead pipeline as a phone-friendly paged kanban: swipe between
-/// stage columns, each a vertical list of lead cards.
+/// Leads inbox: waiting (SLA running) / all open / due follow-ups / closed.
 class LeadsScreen extends ConsumerStatefulWidget {
   const LeadsScreen({super.key});
-
   @override
   ConsumerState<LeadsScreen> createState() => _LeadsScreenState();
 }
 
 class _LeadsScreenState extends ConsumerState<LeadsScreen> {
-  final _page = PageController();
-  int _index = 0;
+  String _tab = 'waiting';
+  String _track = 'ALL';
+  String _q = '';
 
-  @override
-  void dispose() {
-    _page.dispose();
-    super.dispose();
+  bool _match(Lead l) {
+    if (_track != 'ALL' && l.track != _track) return false;
+    if (_q.isEmpty) return true;
+    final q = _q.toLowerCase();
+    final qd = Fmt.digits(q);
+    return l.client.name.toLowerCase().contains(q) ||
+        (qd.isNotEmpty && Fmt.digits(l.client.phone).contains(qd)) ||
+        l.subject.toLowerCase().contains(q);
   }
 
-  void _goTo(int i) {
-    setState(() => _index = i);
-    _page.animateToPage(
-      i,
-      duration: const Duration(milliseconds: 260),
-      curve: Curves.easeOutCubic,
-    );
+  List<Lead> _of(String tab, List<Lead> all) {
+    final list = all.where(_match).where((l) => switch (tab) {
+      'waiting' => l.isNew,
+      'due' => l.followUpDue,
+      'closed' => l.isClosed,
+      _ => !l.isClosed,
+    }).toList();
+    int by(int? a, int? b) => (a ?? 1 << 52).compareTo(b ?? 1 << 52);
+    switch (tab) {
+      case 'waiting':
+        list.sort((a, b) => by(a.slaDueAtMillis, b.slaDueAtMillis));
+      case 'due':
+        list.sort((a, b) => by(a.nextActionAtMillis, b.nextActionAtMillis));
+      case 'closed':
+        list.sort((a, b) => by(b.closedAtMillis, a.closedAtMillis));
+    }
+    return list;
   }
 
   @override
   Widget build(BuildContext context) {
-    final pipeline = ref.watch(pipelineProvider);
-    final leads = ref.watch(leadsProvider);
-
+    final user = ref.watch(authProvider).asData?.value;
+    final async = ref.watch(leadsProvider);
+    final all = async.asData?.value ?? const <Lead>[];
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        title: const Text('خط العملاء'),
+        title: const Text('الطلبات'),
         actions: [
-          IconButton(
-            icon: const Icon(AppIcons.settings, color: Tokens.slate),
-            tooltip: 'تعديل المراحل',
-            onPressed: () => context.push(PipelineSettingsScreen.path),
+          if ((user?.tracks.length ?? 1) > 1)
+            PopupMenuButton<String>(
+              tooltip: 'المسار',
+              initialValue: _track,
+              icon: Icon(AppIcons.filter, color: _track == 'ALL' ? Tokens.ink : Tokens.petrol),
+              onSelected: (v) => setState(() => _track = v),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'ALL', child: Text('كل المسارات')),
+                PopupMenuItem(value: 'SALE', child: Text('المبيعات')),
+                PopupMenuItem(value: 'RENT', child: Text('الإيجار')),
+              ],
+            ),
+          const NotificationBell(),
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Tokens.sLg, 0, Tokens.sLg, Tokens.sXs),
+            child: TextField(
+              decoration: const InputDecoration(
+                hintText: 'ابحث بالاسم أو الهاتف أو المشروع',
+                prefixIcon: Icon(AppIcons.search, size: AppSizes.iconMd),
+                isDense: true,
+              ),
+              onChanged: (v) => setState(() => _q = v.trim()),
+            ),
+          ),
+          SegmentTabs(
+            items: [
+              (key: 'waiting', label: 'بانتظار الرد', count: _of('waiting', all).length),
+              (key: 'all', label: 'المفتوحة', count: _of('all', all).length),
+              (key: 'due', label: 'متابعات مستحقة', count: _of('due', all).length),
+              (key: 'closed', label: 'المغلقة', count: _of('closed', all).length),
+            ],
+            value: _tab,
+            onChanged: (t) => setState(() => _tab = t),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () => ref.refresh(leadsProvider.future),
+              child: async.when(
+                skipLoadingOnRefresh: true,
+                loading: () => const LoadingView(),
+                error: (e, _) => ErrorView(message: errorText(e), onRetry: () => ref.invalidate(leadsProvider)),
+                data: (_) {
+                  final list = _of(_tab, all);
+                  if (list.isEmpty) {
+                    return EmptyView(
+                      icon: _tab == 'waiting' ? AppIcons.done : AppIcons.leads,
+                      title: switch (_tab) {
+                        'waiting' => 'لا يوجد عملاء بانتظار الرد',
+                        'due' => 'لا متابعات مستحقة اليوم',
+                        'closed' => 'لا طلبات مغلقة',
+                        _ => 'لا طلبات مفتوحة',
+                      },
+                      subtitle: _q.isNotEmpty ? 'جرّب بحثاً آخر.' : (_tab == 'waiting' ? 'أحسنت، تم الرد على الجميع.' : null),
+                    );
+                  }
+                  return ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(Tokens.sLg, Tokens.sSm, Tokens.sLg, Tokens.s3xl),
+                    itemCount: list.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: Tokens.sMd),
+                    itemBuilder: (_, i) => LeadTile(key: ValueKey(list[i].id), lead: list[i], showAgent: user?.isManager == true),
+                  );
+                },
+              ),
+            ),
           ),
         ],
       ),
-      body: pipeline.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: Tokens.petrol),
-        ),
-        error: (_, _) => _PipelineError(
-          onRetry: () => ref.read(pipelineProvider.notifier).refresh(),
-        ),
-        data: (stages) {
-          if (stages.isEmpty) {
-            return const Center(child: Text('لا توجد مراحل'));
-          }
-          if (_index >= stages.length) _index = stages.length - 1;
-          final allLeads = leads.asData?.value ?? const <Lead>[];
-          return Column(
-            children: [
-              _StagePills(
-                stages: stages,
-                leads: allLeads,
-                activeIndex: _index,
-                onTap: _goTo,
-              ),
-              Expanded(
-                child: RefreshIndicator(
-                  color: Tokens.petrol,
-                  onRefresh: () async {
-                    await ref.read(leadsProvider.notifier).refresh();
-                    await ref.read(pipelineProvider.notifier).refresh();
-                  },
-                  child: PageView.builder(
-                    controller: _page,
-                    reverse: true, // RTL: first stage on the right
-                    itemCount: stages.length,
-                    onPageChanged: (i) => setState(() => _index = i),
-                    itemBuilder: (_, i) {
-                      final stage = stages[i];
-                      final stageLeads = allLeads
-                          .where((l) => l.stageId == stage.id)
-                          .toList();
-                      return _StageColumn(
-                        stage: stage,
-                        leads: stageLeads,
-                        stages: stages,
-                        loading: leads.isLoading,
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
     );
   }
 }
 
-/// Horizontal, swipeable stage selector synced with the board.
-class _StagePills extends StatelessWidget {
-  const _StagePills({
-    required this.stages,
-    required this.leads,
-    required this.activeIndex,
-    required this.onTap,
-  });
-
-  final List<LeadStage> stages;
-  final List<Lead> leads;
-  final int activeIndex;
-  final ValueChanged<int> onTap;
-
+/// Lead row used by the inbox and the client profile.
+class LeadTile extends ConsumerStatefulWidget {
+  const LeadTile({super.key, required this.lead, this.showAgent = false});
+  final Lead lead;
+  final bool showAgent;
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 54,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: Tokens.sLg),
-        itemCount: stages.length,
-        separatorBuilder: (_, _) => const SizedBox(width: Tokens.sSm),
-        itemBuilder: (context, i) {
-          final s = stages[i];
-          final count = leads.where((l) => l.stageId == s.id).length;
-          final active = i == activeIndex;
-          return Center(
-            child: Material(
-              color: active ? s.color : Tokens.surface,
-              borderRadius: BorderRadius.circular(Tokens.radiusFull),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(Tokens.radiusFull),
-                onTap: () => onTap(i),
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 36),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Tokens.sMd,
-                    vertical: Tokens.sSm,
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(Tokens.radiusFull),
-                    border: Border.all(color: active ? s.color : Tokens.line),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: active ? Colors.white : s.color,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        s.name,
-                        style: AppText.caption.copyWith(
-                          color: active ? Colors.white : Tokens.ink,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        '$count',
-                        style: AppText.micro.copyWith(
-                          color: active ? Colors.white : Tokens.slate,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
+  ConsumerState<LeadTile> createState() => _LeadTileState();
 }
 
-/// One stage's column: a vertical list of its lead cards (or an empty state).
-class _StageColumn extends StatelessWidget {
-  const _StageColumn({
-    required this.stage,
-    required this.leads,
-    required this.stages,
-    required this.loading,
-  });
-
-  final LeadStage stage;
-  final List<Lead> leads;
-  final List<LeadStage> stages;
-  final bool loading;
+class _LeadTileState extends ConsumerState<LeadTile> {
+  bool _busy = false;
 
   @override
   Widget build(BuildContext context) {
-    if (leads.isEmpty) {
-      return ListView(
+    final l = widget.lead;
+    final stage = l.stage;
+    return AppCard(
+      onTap: () => context.push(LeadDetailScreen.pathFor(l.id)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(height: 120),
-          Icon(
-            stage.isWon
-                ? AppIcons.won
-                : stage.isLost
-                ? AppIcons.lost
-                : AppIcons.chat,
-            size: 52,
-            color: stage.color.withValues(alpha: 0.5),
-          ),
-          const SizedBox(height: Tokens.sLg),
-          Center(
-            child: Text(
-              'لا يوجد عملاء في «${stage.name}»',
-              style: AppText.title,
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              InitialAvatar(l.client.name),
+              const SizedBox(width: Tokens.sMd),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l.client.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.body.copyWith(fontWeight: FontWeight.w700)),
+                    if (l.client.phone.isNotEmpty) Ltr(Fmt.phone(l.client.phone), style: AppText.caption),
+                  ],
+                ),
+              ),
+              if (l.client.phone.isNotEmpty) ContactButtons(name: l.client.name, phone: l.client.phone, compact: true),
+            ],
           ),
           const SizedBox(height: Tokens.sSm),
-          Center(
-            child: Text(
-              loading ? 'جارٍ التحميل…' : 'اسحب يميناً ويساراً لتصفّح المراحل',
-              style: AppText.caption.copyWith(color: Tokens.slate),
-            ),
-          ),
-        ],
-      );
-    }
-    return ListView.separated(
-      padding: const EdgeInsets.all(Tokens.sLg),
-      itemCount: leads.length,
-      separatorBuilder: (_, _) => const SizedBox(height: Tokens.sMd),
-      itemBuilder: (_, i) =>
-          _LeadCard(key: ValueKey(leads[i].id), lead: leads[i], stages: stages),
-    );
-  }
-}
-
-class _LeadCard extends ConsumerWidget {
-  const _LeadCard({super.key, required this.lead, required this.stages});
-  final Lead lead;
-  final List<LeadStage> stages;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final channelIcon = switch (lead.channel) {
-      'call' => AppIcons.call,
-      'whatsapp' => AppIcons.whatsapp,
-      _ => AppIcons.message,
-    };
-    final stageColor = lead.stage?.color ?? Tokens.slate;
-    return Material(
-      color: Tokens.surface,
-      borderRadius: BorderRadius.circular(Tokens.radiusM),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Tokens.radiusM),
-        onTap: () =>
-            context.push(LeadDetailScreen.pathFor(lead.id), extra: lead),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(Tokens.radiusM),
-            border: Border.all(color: Tokens.line),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(Tokens.radiusM),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Stage color as a leading spine (RTL → right edge).
-                  Container(width: 4, color: stageColor),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.all(Tokens.sLg),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(channelIcon, size: 18, color: Tokens.petrol),
-                              const SizedBox(width: Tokens.sSm),
-                              Expanded(
-                                child: Text(
-                                  lead.listingTitle,
-                                  style: AppText.body.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              if (lead.isNew) const _NewDot(),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${lead.listingDistrict} · ${lead.listingRef} · ${_ago(lead.createdAtMillis)}',
-                            style: AppText.caption.copyWith(
-                              color: Tokens.slate,
-                            ),
-                          ),
-                          if (lead.responseTimeSeconds != null) ...[
-                            const SizedBox(height: 4),
-                            _MetaRow(
-                              AppIcons.check,
-                              'تم الرد خلال ${_dur(lead.responseTimeSeconds!)}',
-                              Tokens.gain,
-                            ),
-                          ] else ...[
-                            const SizedBox(height: 4),
-                            _MetaRow(
-                              AppIcons.time,
-                              'بانتظار الرد · ${_ago(lead.createdAtMillis)}',
-                              Tokens.flag,
-                            ),
-                          ],
-                          if (lead.assignedAgentName != null)
-                            _MetaRow(
-                              AppIcons.user,
-                              lead.assignedAgentName!,
-                              Tokens.slate,
-                            ),
-                          if (lead.nextActionNote != null)
-                            _MetaRow(
-                              AppIcons.calendar,
-                              lead.nextActionNote!,
-                              Tokens.petrol,
-                            ),
-                          const SizedBox(height: Tokens.sMd),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _MoveButton(
-                                  stageName: lead.stage?.name ?? 'بدون مرحلة',
-                                  color: stageColor,
-                                  onTap: () => showStagePicker(
-                                    context,
-                                    ref,
-                                    lead,
-                                    stages,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: Tokens.sSm),
-                              _IconChip(
-                                icon: AppIcons.note,
-                                badge: lead.notesCount,
-                                onTap: () => context.push(
-                                  LeadDetailScreen.pathFor(lead.id),
-                                  extra: lead,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  String _ago(int ms) {
-    final d = DateTime.now().difference(
-      DateTime.fromMillisecondsSinceEpoch(ms),
-    );
-    if (d.inMinutes < 1) return 'الآن';
-    if (d.inMinutes < 60) return 'منذ ${d.inMinutes} د';
-    if (d.inHours < 24) return 'منذ ${d.inHours} س';
-    return 'منذ ${d.inDays} يوم';
-  }
-
-  String _dur(int s) {
-    if (s < 60) return '$s ث';
-    if (s < 3600) return '${(s / 60).round()} د';
-    return '${(s / 3600).round()} س';
-  }
-}
-
-class _MetaRow extends StatelessWidget {
-  const _MetaRow(this.icon, this.text, this.color);
-  final IconData icon;
-  final String text;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 4),
-    child: Row(
-      children: [
-        Icon(icon, size: 14, color: color),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            text,
-            style: AppText.caption.copyWith(color: color),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _MoveButton extends StatelessWidget {
-  const _MoveButton({
-    required this.stageName,
-    required this.color,
-    required this.onTap,
-  });
-  final String stageName;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: color.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(Tokens.radiusFull),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Tokens.radiusFull),
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: Tokens.sMd),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          Wrap(
+            spacing: Tokens.sXs,
+            runSpacing: Tokens.sXs,
             children: [
-              Icon(AppIcons.board, size: 16, color: color),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  'نقل · $stageName',
-                  style: AppText.caption.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
+              if (stage != null) ToneBadge(stage.name, stage.color),
+              ToneBadge(trackLabel(l.track), Tokens.slate),
+              if (l.reassignmentCount >= 2) ToneBadge('حُوّل ${l.reassignmentCount} مرات', Tokens.flag, icon: AppIcons.transfer),
             ],
           ),
-        ),
+          if (l.subject.isNotEmpty) IconLine(AppIcons.project, l.subject),
+          if (l.valueIqd != null)
+            IconLine(AppIcons.money, l.track == 'RENT' ? '${Fmt.iqdShort(l.valueIqd!)} شهرياً' : Fmt.iqdShort(l.valueIqd!), color: Tokens.petrolDeep),
+          if (widget.showAgent) IconLine(AppIcons.user, l.assignedAgentName ?? 'غير مُسند'),
+          if (l.nextActionAtMillis != null && !l.isClosed)
+            IconLine(
+              AppIcons.followup,
+              '${l.nextActionNote ?? 'متابعة'} · ${Fmt.ago(l.nextActionAtMillis!)}',
+              color: l.followUpDue ? Tokens.amber : Tokens.petrol,
+            ),
+          if (l.isClosed && l.lostReason != null) IconLine(AppIcons.lost, l.lostReason!, color: Tokens.flag),
+          if (l.isNew) ...[
+            const SizedBox(height: Tokens.sMd),
+            if (l.slaDueAtMillis != null) SlaBar(startMillis: l.createdAtMillis, dueMillis: l.slaDueAtMillis!)
+            else Text('بانتظار الرد · ${Fmt.ago(l.createdAtMillis)}', style: AppText.caption.copyWith(color: Tokens.amber)),
+            const SizedBox(height: Tokens.sSm),
+            GradientButton(
+              label: 'تم التواصل',
+              icon: AppIcons.check,
+              loading: _busy,
+              onPressed: () async {
+                setState(() => _busy = true);
+                await guarded(context, () => LeadApi(ref).respond(l.id), success: 'سُجّل وقت الرد');
+                if (mounted) setState(() => _busy = false);
+              },
+            ),
+          ] else if (l.responseTimeSeconds != null && !l.isClosed)
+            IconLine(AppIcons.check, 'تم الرد خلال ${Fmt.duration(l.responseTimeSeconds!)}', color: Tokens.gain),
+        ],
       ),
     );
   }
 }
-
-class _IconChip extends StatelessWidget {
-  const _IconChip({required this.icon, required this.onTap, this.badge = 0});
-  final IconData icon;
-  final int badge;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Tokens.paper,
-      borderRadius: BorderRadius.circular(Tokens.radiusFull),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Tokens.radiusFull),
-        onTap: onTap,
-        child: Container(
-          width: 44,
-          height: 44,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(Tokens.radiusFull),
-            border: Border.all(color: Tokens.line),
-          ),
-          child: badge > 0
-              ? Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(icon, size: 18, color: Tokens.slate),
-                    Text(
-                      '$badge',
-                      style: AppText.micro.copyWith(color: Tokens.petrol),
-                    ),
-                  ],
-                )
-              : Icon(icon, size: 18, color: Tokens.slate),
-        ),
-      ),
-    );
-  }
-}
-
-class _NewDot extends StatelessWidget {
-  const _NewDot();
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: Tokens.sSm, vertical: 2),
-    decoration: BoxDecoration(
-      color: Tokens.flag,
-      borderRadius: BorderRadius.circular(Tokens.radiusFull),
-    ),
-    child: Text(
-      'جديد',
-      style: AppText.micro.copyWith(
-        color: Colors.white,
-        fontWeight: FontWeight.w700,
-      ),
-    ),
-  );
-}
-
-class _PipelineError extends StatelessWidget {
-  const _PipelineError({required this.onRetry});
-  final VoidCallback onRetry;
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Icon(AppIcons.error, size: 52, color: Tokens.slate),
-        const SizedBox(height: Tokens.sLg),
-        Text('تعذّر تحميل خط العملاء', style: AppText.title),
-        const SizedBox(height: Tokens.sLg),
-        FilledButton(onPressed: onRetry, child: const Text('إعادة المحاولة')),
-      ],
-    ),
-  );
-}
-
-/// Light haptic used across pipeline interactions.
-void pipelineHaptic() => HapticFeedback.selectionClick();

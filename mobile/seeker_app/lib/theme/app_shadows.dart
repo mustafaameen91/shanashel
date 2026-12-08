@@ -7,11 +7,18 @@ import 'tokens.g.dart';
 class AppShadows {
   AppShadows._();
 
+  /// Hairline contact shadow + a soft ambient lift (white cards on the mint
+  /// canvas, like the web dashboard).
   static const List<BoxShadow> card = [
     BoxShadow(
       color: Tokens.shadowCardColor,
       offset: Tokens.shadowCardOffset,
       blurRadius: Tokens.shadowCardBlur,
+    ),
+    BoxShadow(
+      color: Tokens.shadowCardColor,
+      offset: Offset(0, Tokens.sXs),
+      blurRadius: Tokens.sLg,
     ),
   ];
 

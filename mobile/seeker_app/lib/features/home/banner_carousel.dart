@@ -18,7 +18,7 @@ class BannerCarousel extends ConsumerStatefulWidget {
 }
 
 class _BannerCarouselState extends ConsumerState<BannerCarousel> {
-  final _page = PageController(viewportFraction: 0.9);
+  final _page = PageController(viewportFraction: 0.92);
   int _index = 0;
 
   @override
@@ -50,7 +50,7 @@ class _BannerCarouselState extends ConsumerState<BannerCarousel> {
       children: [
         const SizedBox(height: Tokens.sMd),
         SizedBox(
-          height: 150,
+          height: 128,
           child: PageView.builder(
             controller: _page,
             itemCount: banners.length,
@@ -70,8 +70,8 @@ class _BannerCarouselState extends ConsumerState<BannerCarousel> {
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
                   margin: const EdgeInsets.symmetric(horizontal: 3),
-                  width: i == _index ? 18 : 6,
-                  height: 6,
+                  width: i == _index ? 14 : 5,
+                  height: 5,
                   decoration: BoxDecoration(
                     color: i == _index ? Tokens.petrol : Tokens.line,
                     borderRadius: BorderRadius.circular(3),
@@ -113,16 +113,16 @@ class _Card extends StatelessWidget {
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    begin: Alignment.centerRight,
-                    end: Alignment.centerLeft,
+                    begin: AlignmentDirectional.centerStart,
+                    end: AlignmentDirectional.centerEnd,
                     colors: [Colors.black54, Colors.transparent],
                   ),
                 ),
               ),
-              Positioned(
-                right: Tokens.sLg,
-                left: Tokens.sLg,
-                bottom: Tokens.sLg,
+              PositionedDirectional(
+                start: Tokens.sLg,
+                end: Tokens.sLg,
+                bottom: Tokens.sMd,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
@@ -130,6 +130,7 @@ class _Card extends StatelessWidget {
                     Text(
                       banner.titleAr,
                       style: AppText.title.copyWith(color: Colors.white),
+
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),

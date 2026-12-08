@@ -15,8 +15,8 @@ class SpecPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(
-        horizontal: Tokens.sMd,
-        vertical: Tokens.sSm,
+        horizontal: Tokens.sSm + 2,
+        vertical: Tokens.sXs,
       ),
       decoration: BoxDecoration(
         color: Tokens.paper,
@@ -26,7 +26,7 @@ class SpecPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: Tokens.slate),
+          Icon(icon, size: 14, color: Tokens.slate),
           const SizedBox(width: Tokens.sXs),
           Text(label, style: AppText.caption.copyWith(color: Tokens.ink)),
         ],

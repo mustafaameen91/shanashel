@@ -11,7 +11,10 @@ import '../../../shared/widgets/listing_card.dart';
 import '../../../theme/app_icons.dart';
 import '../../../theme/app_text.dart';
 import '../../../theme/tokens.g.dart';
-import '../../enquiries/controller/enquiries_controller.dart';
+import '../../../shared/widgets/agency_logo.dart';
+import '../../../shared/widgets/verification_seal.dart';
+import '../../../theme/app_shadows.dart';
+import '../../enquiries/contact_listing.dart';
 import '../../enquiries/domain/enquiry.dart';
 import '../../listing_detail/presentation/listing_detail_screen.dart';
 import '../../saved/controller/favourites_controller.dart';
@@ -69,14 +72,22 @@ class DeveloperDetailScreen extends ConsumerWidget {
                   onTap: () => Navigator.of(context).maybePop(),
                   child: const GlassSurface(
                     circle: true,
-                    padding: EdgeInsets.all(Tokens.sMd),
-                    child: Icon(AppIcons.back, size: 22, color: Tokens.ink),
+                    padding: EdgeInsets.all(Tokens.sSm + 2),
+                    child: Icon(AppIcons.back, size: 20, color: Tokens.ink),
                   ),
                 ),
               ),
             ),
           ),
         ],
+      ),
+      // The developer's own published sales line (a company, not an agent);
+      // hidden when the developer has none.
+      bottomNavigationBar: detailAsync.maybeWhen(
+        data: (d) => (d.developer.phone ?? '').isEmpty
+            ? null
+            : _ContactBar(phone: d.developer.phone!),
+        orElse: () => null,
       ),
     );
   }
@@ -121,39 +132,49 @@ class DeveloperDetailScreen extends ConsumerWidget {
                 ),
               ),
 
-              // Then the properties.
-              const SizedBox(height: Tokens.s2xl),
-              _SectionTitle(
-                title: l.developerPropertiesTitle,
-                subtitle: l.developerPropertiesCount(
-                  Fmt.number(listings.length),
-                ),
-              ),
-              const SizedBox(height: Tokens.sLg),
-              for (final listing in listings) ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Tokens.sLg),
-                  child: ListingCard(
-                    listing: listing,
-                    isFavourite: favouriteIds.contains(listing.id),
-                    onTap: () => context.push(
-                      '${ListingDetailScreen.path}/${listing.id}',
-                      extra: listing,
-                    ),
-                    onFavourite: () => ref
-                        .read(favouritesProvider.notifier)
-                        .toggle(listing.id),
-                    onCall: () =>
-                        _contact(context, ref, listing.id, EnquiryChannel.call),
-                    onWhatsapp: () => _contact(
-                      context,
-                      ref,
-                      listing.id,
-                      EnquiryChannel.whatsapp,
-                    ),
+              // Then any standalone properties (units live under projects;
+              // the section hides when there are none).
+              if (listings.isNotEmpty) ...[
+                const SizedBox(height: Tokens.s2xl),
+                _SectionTitle(
+                  title: l.developerPropertiesTitle,
+                  subtitle: l.developerPropertiesCount(
+                    Fmt.number(listings.length),
                   ),
                 ),
-                const SizedBox(height: Tokens.sLg),
+                const SizedBox(height: Tokens.sMd),
+                for (final listing in listings)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      Tokens.sLg,
+                      0,
+                      Tokens.sLg,
+                      Tokens.sXs,
+                    ),
+                    child: ListingCard(
+                      listing: listing,
+                      isFavourite: favouriteIds.contains(listing.id),
+                      onTap: () => context.push(
+                        '${ListingDetailScreen.path}/${listing.id}',
+                        extra: listing,
+                      ),
+                      onFavourite: () => ref
+                          .read(favouritesProvider.notifier)
+                          .toggle(listing.id),
+                      onCall: () => contactListing(
+                        context,
+                        ref,
+                        listing.id,
+                        EnquiryChannel.call,
+                      ),
+                      onWhatsapp: () => contactListing(
+                        context,
+                        ref,
+                        listing.id,
+                        EnquiryChannel.whatsapp,
+                      ),
+                    ),
+                  ),
               ],
               const SizedBox(height: Tokens.s2xl),
             ],
@@ -161,20 +182,6 @@ class DeveloperDetailScreen extends ConsumerWidget {
         ),
       ],
     );
-  }
-
-  void _contact(
-    BuildContext context,
-    WidgetRef ref,
-    String id,
-    EnquiryChannel channel,
-  ) {
-    ref.read(enquiriesProvider.notifier).add(listingId: id, channel: channel);
-    if (channel == EnquiryChannel.call) {
-      Contact.call(context);
-    } else {
-      Contact.whatsapp(context);
-    }
   }
 }
 
@@ -185,7 +192,7 @@ class _Cover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 220,
+      height: 190,
       width: double.infinity,
       child: Stack(
         fit: StackFit.expand,
@@ -248,25 +255,17 @@ class _Header extends StatelessWidget {
       decoration: BoxDecoration(
         color: Tokens.surface,
         borderRadius: BorderRadius.circular(Tokens.radiusL),
-        border: Border.all(color: Tokens.line),
+        boxShadow: AppShadows.card,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Tokens.paper,
-                  border: Border.all(color: Tokens.line),
-                  image: DecorationImage(
-                    image: NetworkImage(developer.logoUrl),
-                    fit: BoxFit.cover,
-                  ),
-                ),
+              AgencyLogo(
+                url: developer.logoUrl,
+                name: developer.name,
+                size: 52,
               ),
               const SizedBox(width: Tokens.sMd),
               Expanded(
@@ -283,29 +282,35 @@ class _Header extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        if (developer.isVerified) ...[
-                          const SizedBox(width: Tokens.sXs),
-                          const Icon(
-                            AppIcons.verified,
-                            fill: 1,
-                            size: 18,
-                            color: Tokens.petrol,
-                          ),
-                        ],
                       ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      l.developerEstablished('${developer.establishedYear}'),
-                      style: AppText.caption,
-                    ),
+                    // Verification is brass and only when the API says so
+                    // (no developer verification exists yet → not shown).
+                    if (developer.isVerified) ...[
+                      const SizedBox(height: Tokens.sXs),
+                      const VerificationSeal(size: 20, showLabel: true),
+                    ],
+                    if (developer.hasEstablishedYear) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        l.developerEstablished(
+                          Fmt.iso('${developer.establishedYear}'),
+                        ),
+                        style: AppText.caption,
+                      ),
+                    ],
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: Tokens.sMd),
-          Text(developer.taglineAr, style: AppText.body),
+          if (developer.taglineAr.isNotEmpty) ...[
+            const SizedBox(height: Tokens.sMd),
+            Text(
+              developer.taglineAr,
+              style: AppText.body.copyWith(color: Tokens.slate),
+            ),
+          ],
           const SizedBox(height: Tokens.sLg),
           Row(
             children: [
@@ -330,16 +335,64 @@ class _Header extends StatelessWidget {
   }
 
   Widget _tile(String value, String label) => Container(
-    padding: const EdgeInsets.symmetric(vertical: Tokens.sLg),
+    padding: const EdgeInsets.symmetric(vertical: Tokens.sMd),
     decoration: BoxDecoration(
       color: Tokens.paper,
       borderRadius: BorderRadius.circular(Tokens.radiusM),
     ),
     child: Column(
       children: [
-        Text(value, style: AppText.title.copyWith(color: Tokens.petrol)),
+        Text(value, style: AppText.title.copyWith(color: Tokens.petrolDeep)),
         Text(label, style: AppText.caption),
       ],
     ),
   );
+}
+
+class _ContactBar extends StatelessWidget {
+  const _ContactBar({required this.phone});
+  final String phone;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Container(
+      decoration: const BoxDecoration(
+        color: Tokens.surface,
+        boxShadow: AppShadows.float,
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(Tokens.radiusXl),
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(
+        Tokens.sLg,
+        Tokens.sMd,
+        Tokens.sLg,
+        Tokens.sSm,
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => Contact.whatsapp(context, phone),
+                style: OutlinedButton.styleFrom(foregroundColor: Tokens.gain),
+                icon: const Icon(AppIcons.whatsapp, size: 18),
+                label: Text(l.whatsapp),
+              ),
+            ),
+            const SizedBox(width: Tokens.sSm),
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: () => Contact.call(context, phone),
+                icon: const Icon(AppIcons.call, size: 18),
+                label: Text(l.call),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

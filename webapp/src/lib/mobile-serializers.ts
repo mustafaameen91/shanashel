@@ -43,7 +43,7 @@ export const listingSelect = {
   priceAmount: true, previousPrice: true, priceChangedAt: true, priceCurrency: true, bedrooms: true, bathrooms: true,
   areaSize: true, districtAr: true, cityAr: true, isVerified: true, isFeatured: true, photoCount: true, createdAt: true,
   imageUrl: true, status: true,
-  agency: { select: { nameAr: true } },
+  agency: { select: { id: true, nameAr: true, logoUrl: true } },
   images: { select: { url: true }, orderBy: { sort: "asc" } },
   features: { select: { slug: true, labelAr: true, icon: true }, where: { isActive: true }, orderBy: { sortOrder: "asc" } },
 } satisfies Prisma.ListingSelect;
@@ -72,10 +72,13 @@ export function toListing(r: ListingRow, origin: string) {
     districtAr: r.districtAr,
     cityAr: r.cityAr,
     agencyNameAr: r.agency.nameAr,
+    agency: { id: r.agency.id, nameAr: r.agency.nameAr, logoUrl: r.agency.logoUrl ? abs(origin, r.agency.logoUrl) : null },
     isVerified: r.isVerified,
     isFeatured: r.isFeatured,
     photoCount: Math.max(r.photoCount, images.length),
     postedDaysAgo: daysSince(r.createdAt),
+    publishedAtMillis: r.createdAt.getTime(),
+    priceChangedAtMillis: dropped ? r.priceChangedAt!.getTime() : null,
     imageUrl: images[0] ?? "",
     images,
     // Extras the old API lacked; ignored by older app builds.

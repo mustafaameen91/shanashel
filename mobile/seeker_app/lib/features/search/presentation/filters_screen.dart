@@ -10,7 +10,6 @@ import '../../../theme/app_text.dart';
 import '../../../theme/tokens.g.dart';
 import '../../taxonomy/taxonomy.dart';
 import '../controller/filters_controller.dart';
-import '../data/search_repository.dart';
 import '../domain/search_filters.dart';
 
 /// The search filters sheet (BUILD-DOC 6.2). Edits a local draft, then applies
@@ -60,14 +59,11 @@ class _FiltersScreenState extends ConsumerState<FiltersScreen> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    // Districts come from the admin-managed taxonomy; fall back to the sample
-    // districts only if it hasn't loaded yet so the filter is never empty.
-    final taxDistricts = taxonomyOrFallback(ref).districts
-        .map((d) => d.nameAr)
-        .toList();
-    final districts = taxDistricts.isNotEmpty
-        ? taxDistricts
-        : availableDistricts();
+    // Districts come from the admin-managed taxonomy (bundled fallback until
+    // it loads, so the filter is never empty).
+    final districts = taxonomyOrFallback(
+      ref,
+    ).districts.map((d) => d.nameAr).toList();
 
     return Scaffold(
       backgroundColor: Colors.transparent,

@@ -13,9 +13,15 @@ export const GET = staffRoute<P>(async (_req, user, { id }) => {
   const lead = await findLead(user, id);
   if (!lead) return fail(404, "lead_not_found");
   const acts = await prisma.activity.findMany({ where: { agencyId: user.agencyId, leadId: lead.id }, orderBy: { createdAt: "desc" }, include: activityInclude, take: 200 });
-  return ok({ ...toLead(lead), notes: acts.map(toNote) });
+  const pending = await prisma.dealTransfer.findFirst({ where: { leadId: lead.id, status: "PENDING" }, select: { id: true, requestedById: true, toUser: { select: { name: true } } } });
+  return ok({
+    ...toLead(lead),
+    notes: acts.map(toNote),
+    pendingTransfer: pending ? { id: pending.id, toName: pending.toUser.name, canCancel: isManager(user.role) || pending.requestedById === user.id } : null,
+  });
 });
 
+const SOURCES = ["LISTING", "WALK_IN", "PHONE", "WHATSAPP", "META_ADS", "REFERRAL", "IMPORT", "EXHIBITION", "OTHER"] as const;
 const schema = z.object({
   stageId: z.string().min(1).optional(),
   lostReason: z.string().trim().max(190).optional(),
@@ -26,6 +32,11 @@ const schema = z.object({
   stars: z.number().int().min(0).max(3).optional(),
   valueIqd: z.number().int().min(0).nullable().optional(),
   expectedClose: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+  // Edit after creation (web updateLead): source, interest, budget, project.
+  source: z.enum(SOURCES).optional(),
+  interest: z.string().trim().max(2000, "الاهتمام طويل").nullable().optional(),
+  budgetIqd: z.number().int().min(0).max(999_999_999_999_999, "المبلغ كبير جداً").nullable().optional(),
+  projectId: z.string().min(1, "اختر المشروع").optional(),
 });
 
 // PATCH /api/v1/agency/leads/:id — move stage, (re)assign, set/clear follow-up, edit deal fields.
@@ -69,6 +80,21 @@ export const PATCH = staffRoute<P>(async (req, user, { id }) => {
       data: { isDone: true, doneAt: new Date() },
     });
     await syncNextAction(a, lead.id);
+  }
+
+  if (b.projectId !== undefined && !(await prisma.project.findFirst({ where: { id: b.projectId, agencyId: a, isActive: true }, select: { id: true } }))) {
+    return fail(400, "invalid_project", "اختر مشروعاً فعّالاً");
+  }
+  if (b.source !== undefined || b.interest !== undefined || b.budgetIqd !== undefined || b.projectId !== undefined) {
+    await prisma.lead.updateMany({
+      where: { id: lead.id, agencyId: a },
+      data: {
+        source: b.source,
+        interest: b.interest === undefined ? undefined : b.interest || null,
+        budgetIqd: b.budgetIqd === undefined ? undefined : b.budgetIqd === null ? null : BigInt(b.budgetIqd),
+        projectId: b.projectId,
+      },
+    });
   }
 
   if (b.stars !== undefined || b.valueIqd !== undefined || b.expectedClose !== undefined) {

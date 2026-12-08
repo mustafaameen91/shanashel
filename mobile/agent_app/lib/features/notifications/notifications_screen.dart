@@ -1,9 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../core/errors.dart';
+import '../../core/format.dart';
+import '../../shared/widgets/sheets.dart';
+import '../../shared/widgets/states.dart';
+import '../../shared/widgets/ui.dart';
+import '../../theme/app_colors.dart';
 import '../../theme/app_icons.dart';
+import '../../theme/app_sizes.dart';
 import '../../theme/app_text.dart';
 import '../../theme/tokens.g.dart';
+import '../home/home_screen.dart';
+import '../leads/lead_detail_screen.dart';
+import '../mylistings/my_listings_screen.dart';
+import '../transfers/transfers_screen.dart';
 import 'notifications_controller.dart';
 
 class NotificationsScreen extends ConsumerWidget {
@@ -13,106 +25,122 @@ class NotificationsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(notificationsProvider);
+    final hasUnread = async.asData?.value.any((n) => !n.isRead) ?? false;
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
         title: const Text('الإشعارات'),
+        actions: [
+          if (hasUnread)
+            TextButton.icon(
+              onPressed: () => guarded(context, () => ref.read(notificationsProvider.notifier).markAllRead(), success: 'عُلّم الكل كمقروء'),
+              icon: const Icon(AppIcons.markRead, size: AppSizes.iconSm),
+              label: const Text('قراءة الكل'),
+            ),
+        ],
       ),
       body: RefreshIndicator(
-        color: Tokens.petrol,
         onRefresh: () => ref.read(notificationsProvider.notifier).refresh(),
         child: async.when(
+          skipLoadingOnRefresh: true,
+          skipLoadingOnReload: true,
+          loading: () => const LoadingView(),
+          error: (e, _) => ErrorView(message: errorText(e), onRetry: () => ref.read(notificationsProvider.notifier).refresh()),
           data: (items) => items.isEmpty
-              ? ListView(
-                  children: [
-                    const SizedBox(height: 160),
-                    const Icon(AppIcons.bell, size: 56, color: Tokens.slate),
-                    const SizedBox(height: Tokens.sLg),
-                    Center(
-                      child: Text('لا توجد إشعارات', style: AppText.title),
-                    ),
-                  ],
-                )
+              ? const EmptyView(icon: AppIcons.bell, title: 'لا توجد إشعارات', subtitle: 'تصلك هنا الطلبات الجديدة والتحويلات والمتابعات.')
               : ListView.separated(
-                  padding: const EdgeInsets.all(Tokens.sLg),
+                  padding: const EdgeInsets.fromLTRB(Tokens.sLg, Tokens.sSm, Tokens.sLg, Tokens.s3xl),
                   itemCount: items.length,
-                  separatorBuilder: (_, _) =>
-                      const SizedBox(height: Tokens.sSm),
-                  itemBuilder: (context, i) => _Row(n: items[i]),
+                  separatorBuilder: (_, _) => const SizedBox(height: Tokens.sSm),
+                  itemBuilder: (_, i) => _Tile(n: items[i]),
                 ),
-          loading: () => const Center(
-            child: CircularProgressIndicator(color: Tokens.petrol),
-          ),
-          error: (_, _) => Center(
-            child: FilledButton(
-              onPressed: () =>
-                  ref.read(notificationsProvider.notifier).refresh(),
-              child: const Text('إعادة المحاولة'),
-            ),
-          ),
         ),
       ),
     );
   }
 }
 
-class _Row extends StatelessWidget {
-  const _Row({required this.n});
+({IconData icon, Color color}) _look(String type) => switch (type) {
+  'lead' => (icon: AppIcons.leads, color: Tokens.petrol),
+  'alert' => (icon: AppIcons.alert, color: Tokens.flag),
+  'followup' => (icon: AppIcons.followup, color: Tokens.amber),
+  'sale' => (icon: AppIcons.sale, color: Tokens.gain),
+  'transfer' => (icon: AppIcons.transfer, color: Tokens.petrolDeep),
+  'viewing' => (icon: AppIcons.viewing, color: Tokens.petrol),
+  // brass stays verification-only (hard rule #7)
+  'verified' => (icon: AppIcons.verified, color: Tokens.brass),
+  'rejected' => (icon: AppIcons.flag, color: Tokens.flag),
+  'listing' => (icon: AppIcons.listing, color: Tokens.petrol),
+  _ => (icon: AppIcons.bell, color: Tokens.slate),
+};
+
+class _Tile extends ConsumerWidget {
+  const _Tile({required this.n});
   final AgentNotification n;
 
+  void _open(BuildContext context, WidgetRef ref) {
+    if (!n.isRead) ref.read(notificationsProvider.notifier).markRead(n.id).ignore();
+    final id = n.entityId;
+    switch (n.entityType) {
+      case 'lead' when id != null:
+        context.push(LeadDetailScreen.pathFor(id));
+      case 'transfer':
+        context.push(TransfersScreen.path);
+      case 'viewing':
+        ref.read(homeTabProvider.notifier).state = HomeTab.viewings;
+        context.go(HomeScreen.path);
+      case 'activity':
+        ref.read(homeTabProvider.notifier).state = HomeTab.followups;
+        context.go(HomeScreen.path);
+      case 'listing':
+        context.push(MyListingsScreen.path);
+      case 'sale':
+        toast(context, 'مسودات البيع يكملها المحاسب من لوحة التحكم.');
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
-    final (icon, color) = switch (n.type) {
-      'verified' => (AppIcons.verified, Tokens.gain),
-      'rejected' => (AppIcons.error, Tokens.flag),
-      _ => (AppIcons.chat, Tokens.petrol),
-    };
-    return Container(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final look = _look(n.type);
+    return AppCard(
       padding: const EdgeInsets.all(Tokens.sMd),
-      decoration: BoxDecoration(
-        color: Tokens.surface,
-        borderRadius: BorderRadius.circular(Tokens.radiusM),
-        border: Border.all(color: Tokens.line),
-      ),
+      borderColor: n.isRead ? null : AppColors.tint(Tokens.petrol, 0.35),
+      onTap: () => _open(context, ref),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            radius: 20,
-            backgroundColor: color.withValues(alpha: 0.12),
-            child: Icon(icon, size: 20, color: color),
+          Container(
+            width: AppSizes.avatar,
+            height: AppSizes.avatar,
+            decoration: BoxDecoration(color: AppColors.tint(look.color, 0.12), shape: BoxShape.circle),
+            child: Icon(look.icon, size: AppSizes.iconMd, color: look.color),
           ),
           const SizedBox(width: Tokens.sMd),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  n.title,
-                  style: AppText.body.copyWith(fontWeight: FontWeight.w700),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        n.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.body.copyWith(fontWeight: n.isRead ? FontWeight.w500 : FontWeight.w700),
+                      ),
+                    ),
+                    if (!n.isRead) const Padding(padding: EdgeInsetsDirectional.only(start: Tokens.sSm), child: Dot(Tokens.petrol)),
+                  ],
                 ),
+                if (n.body.isNotEmpty) Text(n.body, maxLines: 3, overflow: TextOverflow.ellipsis, style: AppText.caption),
                 const SizedBox(height: 2),
-                Text(n.body, style: AppText.caption, maxLines: 2),
-                const SizedBox(height: 2),
-                Text(
-                  _ago(n.createdAtMillis),
-                  style: AppText.micro.copyWith(color: Tokens.slate),
-                ),
+                Text(Fmt.ago(n.createdAtMillis), style: AppText.caption.copyWith(color: Tokens.slate)),
               ],
             ),
           ),
         ],
       ),
     );
-  }
-
-  String _ago(int ms) {
-    final d = DateTime.now().difference(
-      DateTime.fromMillisecondsSinceEpoch(ms),
-    );
-    if (d.inMinutes < 1) return 'الآن';
-    if (d.inMinutes < 60) return 'منذ ${d.inMinutes} د';
-    if (d.inHours < 24) return 'منذ ${d.inHours} س';
-    return 'منذ ${d.inDays} يوم';
   }
 }

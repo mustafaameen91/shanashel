@@ -3,7 +3,8 @@ import { prisma } from "@/lib/db";
 import { abs, PUBLIC_LISTING } from "@/lib/mobile-serializers";
 
 // A "broker" is an agency's sales/rental agent. The schema has no per-agent listing link or
-// ratings, so listings = the agent's agency's public listings and rating/reviews are 0.
+// ratings, so listings = the agent's agency's public listings and rating/reviews are 0
+// (kept for old app builds; the app hides them).
 export const BROKER_WHERE = {
   role: { in: ["AGENT", "RENTAL_AGENT"] },
   isActive: true,
@@ -26,6 +27,7 @@ export async function toBrokers(rows: BrokerRow[], origin: string) {
   return rows.map((r) => ({
     id: r.id,
     name: r.name,
+    agencyId: r.agencyId,
     agencyAr: r.agency?.nameAr ?? "",
     imageUrl: abs(origin, r.agency?.logoUrl ?? "/icons/icon-192.png"),
     rating: 0,

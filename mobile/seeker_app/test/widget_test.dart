@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:seeker_app/app.dart';
-import 'package:seeker_app/features/search/data/mock_listings.dart';
+import 'fixtures/listings_fixture.dart';
 import 'package:seeker_app/features/search/data/search_repository.dart';
 import 'package:seeker_app/features/search/domain/search_filters.dart';
 import 'package:seeker_app/shared/models/listing.dart';
@@ -21,6 +21,9 @@ class _InstantRepo implements SearchRepository {
 
   @override
   Future<Listing> byId(String id) async => kMockListings.first;
+
+  @override
+  Future<List<Listing>> byIds(String joinedIds) async => kMockListings;
 }
 
 void main() {

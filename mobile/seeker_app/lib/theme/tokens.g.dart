@@ -10,25 +10,40 @@ class Tokens {
 
   // ---- colour ----
   /// Primary text, headers. Near-black, green undertone
-  static const Color ink = Color(0xFF11201E);
+  static const Color ink = Color(0xFF0F1F1C);
+
   /// Primary brand (refreshed teal, 2026-12-08). Buttons, links, active states, gradient start
-  static const Color petrol = Color(0xFF0E6A63);
+  static const Color petrol = Color(0xFF0F766E);
+
   /// Pressed states, dark surfaces
-  static const Color petrolDeep = Color(0xFF084A45);
+  static const Color petrolDeep = Color(0xFF115E59);
+
   /// VERIFICATION ONLY. Never CTAs/promos/headers (hard rule #7)
   static const Color brass = Color(0xFFB98A2E);
+
   /// App canvas behind cards. Pale mint-grey
-  static const Color paper = Color(0xFFF4F6F5);
+  static const Color paper = Color(0xFFF3F7F6);
+
   /// Cards
   static const Color surface = Color(0xFFFFFFFF);
+
   /// Borders, dividers
-  static const Color line = Color(0xFFDFE5E3);
+  static const Color line = Color(0xFFE3EAE8);
+
   /// Secondary text
-  static const Color slate = Color(0xFF5D6E6B);
+  static const Color slate = Color(0xFF5B6B68);
+
   /// Errors, listing flags, price-realism warnings
-  static const Color flag = Color(0xFFB3372C);
+  static const Color flag = Color(0xFFDC2626);
+
   /// Positive deltas in dashboard metrics only
-  static const Color gain = Color(0xFF2E7D53);
+  static const Color gain = Color(0xFF16A34A);
+
+  /// Gradient end for the active nav pill / primary highlights. Never body text (contrast)
+  static const Color emerald = Color(0xFF10B981);
+
+  /// Warnings / cooling states (SLA amber, freshness, pending). Not for CTAs. Distinct from brass (verification only)
+  static const Color amber = Color(0xFFD97706);
 
   // ---- space ----
   static const double s0 = 0.0;
@@ -46,6 +61,7 @@ class Tokens {
   static const double radiusM = 12.0;
   static const double radiusL = 20.0;
   static const double radiusFull = 9999.0;
+  static const double radiusXl = 24.0;
 
   // ---- font families ----
   static const String fontDisplay = "Readex Pro";
@@ -88,9 +104,9 @@ class Tokens {
   static const int motionSeal = 400;
 
   // ---- elevation ----
-  static const Color shadowCardColor = Color(0x1411201E);
+  static const Color shadowCardColor = Color(0x0A0F1F1C);
   static const Offset shadowCardOffset = Offset(0.0, 1.0);
-  static const double shadowCardBlur = 3.0;
+  static const double shadowCardBlur = 2.0;
   static const Color shadowFloatColor = Color(0x1F11201E);
   static const Offset shadowFloatOffset = Offset(0.0, 8.0);
   static const double shadowFloatBlur = 24.0;

@@ -13,6 +13,8 @@ class Viewing {
     this.outcome,
     this.seekerPhone,
     this.assignedAgentName,
+    this.clientId,
+    this.clientName,
   });
 
   final String id;
@@ -28,6 +30,8 @@ class Viewing {
   final String? outcome;
   final String? seekerPhone;
   final String? assignedAgentName;
+  final String? clientId;
+  final String? clientName;
 
   bool get isPending => status == 'requested';
   bool get isActive =>
@@ -40,6 +44,7 @@ class Viewing {
 
   factory Viewing.fromJson(Map<String, dynamic> j) {
     final l = j['listing'] as Map<String, dynamic>;
+    final c = j['client'] as Map<String, dynamic>?;
     return Viewing(
       id: j['id'] as String,
       status: j['status'] as String,
@@ -50,6 +55,8 @@ class Viewing {
       outcome: j['outcome'] as String?,
       seekerPhone: j['seekerPhone'] as String?,
       assignedAgentName: j['assignedAgentName'] as String?,
+      clientId: c?['id'] as String?,
+      clientName: c?['name'] as String?,
       listingTitle: l['titleAr'] as String,
       listingRef: l['referenceCode'] as String,
       listingDistrict: l['districtAr'] as String,
@@ -61,11 +68,11 @@ class Viewing {
 ({String label, String tone}) viewingStatusMeta(String status) =>
     switch (status) {
       'requested' => (label: 'طلب جديد', tone: 'warn'),
-      'confirmed' => (label: 'مؤكّد', tone: 'ok'),
-      'rescheduled' => (label: 'أُعيدت جدولته', tone: 'info'),
-      'completed' => (label: 'مكتمل', tone: 'ok'),
+      'confirmed' => (label: 'مؤكَّدة', tone: 'info'),
+      'rescheduled' => (label: 'أُعيدت جدولتها', tone: 'warn'),
+      'completed' => (label: 'تمّت', tone: 'ok'),
       'no_show' => (label: 'لم يحضر', tone: 'flag'),
-      'cancelled' => (label: 'ملغى', tone: 'muted'),
-      'rejected' => (label: 'مرفوض', tone: 'flag'),
+      'cancelled' => (label: 'أُلغيت', tone: 'muted'),
+      'rejected' => (label: 'مرفوضة', tone: 'flag'),
       _ => (label: status, tone: 'muted'),
     };

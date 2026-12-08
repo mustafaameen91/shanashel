@@ -261,7 +261,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tabAmenities => 'المزايا';
 
   @override
-  String get tabPrices => 'الأسعار';
+  String get tabPrices => 'السعر';
 
   @override
   String get tabDetails => 'التفاصيل';
@@ -338,7 +338,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get amGarden => 'حديقة';
 
   @override
-  String get pricesTitle => 'الأسعار واتجاهات السوق';
+  String get pricesTitle => 'السعر';
 
   @override
   String get pricesSoon => 'تحليل الأسعار واتجاهات السوق يتوفر قريباً';
@@ -1007,4 +1007,101 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get inventoryEmpty => 'لا توجد وحدات متاحة بعد';
+
+  @override
+  String get featuredBadge => 'مميّز';
+
+  @override
+  String get contactUnavailable =>
+      'تعذّر الوصول إلى المكتب حالياً، حاول مجدداً';
+
+  @override
+  String get notificationsSignInTitle => 'سجّل الدخول لمتابعة التحديثات';
+
+  @override
+  String get notificationsSignInBody =>
+      'تظهر هنا تحديثات المعاينات وانخفاض أسعار العقارات المحفوظة وردود الدعم.';
+
+  @override
+  String get verifiedLabel => 'موثّق';
+
+  @override
+  String get tabOverview => 'نظرة عامة';
+
+  @override
+  String get tabAgency => 'المكتب';
+
+  @override
+  String get agencyTitle => 'معروض من قبل';
+
+  @override
+  String get reserved => 'محجوز';
+
+  @override
+  String priceDropPct(String pct) {
+    return 'انخفض السعر $pct٪';
+  }
+
+  @override
+  String get statPhotos => 'صور';
+
+  @override
+  String get fieldPrice => 'السعر';
+
+  @override
+  String get fieldPreviousPrice => 'السعر السابق';
+
+  @override
+  String get fieldPriceDrop => 'مقدار التخفيض';
+
+  @override
+  String get fieldPurpose => 'الغرض';
+
+  @override
+  String get fieldDistrict => 'المنطقة';
+
+  @override
+  String agencyListingsCount(String count) {
+    return '$count عقار معروض';
+  }
+
+  @override
+  String agencyLicense(String number) {
+    return 'رخصة رقم $number';
+  }
+
+  @override
+  String get agencyViewListings => 'عرض عقارات المكتب';
+
+  @override
+  String get locationApproxNote => 'يشارك المكتب العنوان الدقيق عند التواصل.';
+
+  @override
+  String agencyListingsTitle(String count) {
+    return 'العقارات ($count)';
+  }
+
+  @override
+  String get agencyNoListings => 'لا توجد عقارات معروضة حالياً';
+
+  @override
+  String get allListingsTitle => 'كل العقارات';
+
+  @override
+  String get unitBillion => 'مليار';
+
+  @override
+  String get unitMillion => 'مليون';
+
+  @override
+  String get unitThousand => 'ألف';
+
+  @override
+  String get viewingRescheduleNote => 'اقتراح المكتب';
+
+  @override
+  String get viewingRejectReason => 'سبب الرفض';
+
+  @override
+  String get browseListings => 'تصفّح العقارات';
 }

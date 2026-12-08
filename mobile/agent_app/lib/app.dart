@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'dev_nav.dart'; // TEMP
 import 'router.dart';
 import 'shared/widgets/brand_background.dart';
 import 'theme/app_theme.dart';
@@ -19,7 +20,7 @@ class AgentApp extends ConsumerWidget {
       routerConfig: router,
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
-        child: BrandBackground(child: child),
+        child: DevNav(child: BrandBackground(child: child)), // TEMP DevNav
       ),
     );
   }

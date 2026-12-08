@@ -3,32 +3,30 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'l10n/l10n.dart';
 
-/// Launches a call or WhatsApp chat for a property contact.
-///
-/// Uses a single placeholder tracked line for now (BUILD-DOC D3: seekers reach
-/// agents through a tracked number, never a raw owner phone). The backend will
-/// return the real routed number per listing later.
+/// Launches a call or WhatsApp chat. The number always comes from the API
+/// (the listing's agency via POST /listings/:id/contact, or a developer's
+/// published sales line); nothing is hardcoded here.
 class Contact {
   Contact._();
 
-  static const String phoneE164 = '+9647701234567';
-  static const String whatsappNumber = '9647701234567'; // no +, for wa.me
+  static Future<void> call(BuildContext context, String phoneE164) =>
+      _launch(context, Uri.parse('tel:${phoneE164.replaceAll(' ', '')}'));
 
-  static Future<void> call(BuildContext context) =>
-      _launch(context, Uri.parse('tel:$phoneE164'));
-
-  static Future<void> whatsapp(BuildContext context) {
+  static Future<void> whatsapp(BuildContext context, String number) {
+    final digits = number.replaceAll(RegExp(r'[^0-9]'), '');
     final text = Uri.encodeComponent(context.l10n.contactWhatsappGreeting);
-    return _launch(
-      context,
-      Uri.parse('https://wa.me/$whatsappNumber?text=$text'),
-    );
+    return _launch(context, Uri.parse('https://wa.me/$digits?text=$text'));
   }
 
   static Future<void> _launch(BuildContext context, Uri uri) async {
     final messenger = ScaffoldMessenger.of(context);
     final errorLabel = context.l10n.helpLaunchError;
-    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    var ok = false;
+    try {
+      ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      ok = false;
+    }
     if (!ok) {
       messenger
         ..hideCurrentSnackBar()

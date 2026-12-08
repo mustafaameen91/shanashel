@@ -32,7 +32,9 @@ Future<void> showBookViewingSheet(
     backgroundColor: Tokens.paper,
     showDragHandle: true,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(Tokens.radiusL)),
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(Tokens.radiusXl),
+      ),
     ),
     builder: (_) => _BookSheet(listingId: listingId),
   );
@@ -167,9 +169,9 @@ class _BookSheetState extends ConsumerState<_BookSheet> {
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: Tokens.petrol,
-              minimumSize: const Size.fromHeight(52),
+              minimumSize: const Size.fromHeight(46),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(Tokens.radiusFull),
+                borderRadius: BorderRadius.circular(Tokens.radiusM),
               ),
             ),
             onPressed: _sending ? null : _submit,

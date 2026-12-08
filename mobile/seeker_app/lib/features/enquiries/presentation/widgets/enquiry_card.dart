@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/l10n/l10n.dart';
 import '../../../../shared/models/listing.dart';
 import '../../../../theme/app_icons.dart';
+import '../../../../theme/app_shadows.dart';
 import '../../../../theme/app_text.dart';
 import '../../../../theme/tokens.g.dart';
 import '../../domain/enquiry.dart';
@@ -30,14 +31,14 @@ class EnquiryCard extends StatelessWidget {
         padding: const EdgeInsets.all(Tokens.sMd),
         decoration: BoxDecoration(
           color: Tokens.surface,
-          borderRadius: BorderRadius.circular(Tokens.radiusM),
-          border: Border.all(color: Tokens.line),
+          borderRadius: BorderRadius.circular(Tokens.radiusL),
+          boxShadow: AppShadows.card,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(Tokens.radiusS),
+              borderRadius: BorderRadius.circular(Tokens.radiusM),
               child: Image.network(
                 listing.imageUrl,
                 width: 64,

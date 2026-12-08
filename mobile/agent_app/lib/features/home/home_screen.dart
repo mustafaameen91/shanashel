@@ -2,76 +2,53 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../theme/app_icons.dart';
-import '../jobs/jobs_screen.dart';
-import '../leads/leads_controller.dart';
+import '../board/board_screen.dart';
+import '../followups/followups_screen.dart';
 import '../leads/leads_screen.dart';
-import '../mylistings/my_listings_screen.dart';
-import '../performance/performance_screen.dart';
-import '../viewings/viewings_controller.dart';
+import '../notifications/badges.dart';
 import '../viewings/viewings_screen.dart';
+import 'dashboard_screen.dart';
 
-/// Agent home: bottom-nav shell over Leads (the daily hub) and Verify.
-class HomeScreen extends ConsumerStatefulWidget {
+/// Bottom-nav tabs (field staff's daily loop). Listings, verification, clients and
+/// transfers open from the home dashboard.
+abstract final class HomeTab {
+  static const home = 0, leads = 1, board = 2, followups = 3, viewings = 4;
+}
+
+/// Selected tab, so deep links (notifications) can switch it.
+final homeTabProvider = StateProvider<int>((_) => HomeTab.home);
+
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
   static const String path = '/home';
 
   @override
-  ConsumerState<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends ConsumerState<HomeScreen> {
-  int _index = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    final newLeads = ref.watch(newLeadsCountProvider);
-    final pendingViewings = ref.watch(pendingViewingsCountProvider);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final index = ref.watch(homeTabProvider);
+    final b = ref.watch(badgesProvider);
+    Widget badged(IconData icon, int n) => Badge(
+      isLabelVisible: n > 0,
+      label: Text(n > 99 ? '99+' : '$n'),
+      child: Icon(icon),
+    );
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: IndexedStack(
-        index: _index,
-        children: const [
-          PerformanceScreen(),
-          LeadsScreen(),
-          ViewingsScreen(),
-          MyListingsScreen(),
-          JobsScreen(),
-        ],
+        index: index,
+        children: const [DashboardScreen(), LeadsScreen(), BoardScreen(), FollowUpsScreen(), ViewingsScreen()],
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        selectedIndex: index,
+        onDestinationSelected: (i) {
+          ref.read(homeTabProvider.notifier).state = i;
+          ref.read(badgesProvider.notifier).refresh();
+        },
         destinations: [
-          const NavigationDestination(
-            icon: Icon(AppIcons.calculator),
-            label: 'الرئيسية',
-          ),
-          NavigationDestination(
-            icon: newLeads > 0
-                ? Badge(
-                    label: Text('$newLeads'),
-                    child: const Icon(AppIcons.chat),
-                  )
-                : const Icon(AppIcons.chat),
-            label: 'العملاء',
-          ),
-          NavigationDestination(
-            icon: pendingViewings > 0
-                ? Badge(
-                    label: Text('$pendingViewings'),
-                    child: const Icon(AppIcons.calendar),
-                  )
-                : const Icon(AppIcons.calendar),
-            label: 'المعاينات',
-          ),
-          const NavigationDestination(
-            icon: Icon(AppIcons.home),
-            label: 'عقاراتي',
-          ),
-          const NavigationDestination(
-            icon: Icon(AppIcons.verified),
-            label: 'التوثيق',
-          ),
+          const NavigationDestination(icon: Icon(AppIcons.home), label: 'الرئيسية'),
+          NavigationDestination(icon: badged(AppIcons.leads, b.newLeads), label: 'الطلبات'),
+          const NavigationDestination(icon: Icon(AppIcons.board), label: 'الصفقات'),
+          NavigationDestination(icon: badged(AppIcons.followup, b.overdueFollowups), label: 'المتابعات'),
+          NavigationDestination(icon: badged(AppIcons.calendar, b.pendingViewings), label: 'المعاينات'),
         ],
       ),
     );

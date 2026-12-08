@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api.dart';
 import '../../core/auth.dart';
+import '../clients/clients_controller.dart';
+import '../notifications/badges.dart';
 import 'viewing.dart';
 
 /// The agency's viewing requests (معاينات), soonest first.
@@ -19,10 +21,7 @@ class ViewingsController extends AsyncNotifier<List<Viewing>> {
         .toList();
   }
 
-  Future<void> refresh() async {
-    state = const AsyncValue.loading();
-    state = await AsyncValue.guard(build);
-  }
+  Future<void> refresh() async => state = await AsyncValue.guard(build);
 
   String? get _token => ref.read(authProvider.notifier).token;
 
@@ -35,6 +34,8 @@ class ViewingsController extends AsyncNotifier<List<Viewing>> {
     final updated = Viewing.fromJson(data as Map<String, dynamic>);
     final cur = state.asData?.value ?? const <Viewing>[];
     state = AsyncData([for (final v in cur) v.id == id ? updated : v]);
+    ref.invalidate(clientDetailProvider);
+    await ref.read(badgesProvider.notifier).refresh();
   }
 
   Future<void> confirm(String id) => _patch(id, {'status': 'confirmed'});
